@@ -1,0 +1,20 @@
+INFO:     Started server process [6508]
+INFO:     Waiting for application startup.
+2026-11-11 02:30:10,405 INFO lmw: database ready: {'path': 'C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\84e32d5a3817200c\\099ba531-53ba-475e-87aa-daf1661b0a79\\scratchpad\\dryrun\\dry.sqlite3', 'schema_version': 1, 'created': False, 'counts': {'recordings': 2, 'connections': 9, 'observations': 14, 'feed_events': 33}}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:58538 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62281 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62288 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:62289 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62293 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62294 - "GET /api/history?source=recorded&symbol=NVDA&policy=all&include_meta=true&limit=5000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62289 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=0&clock_us=1794382020000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62289 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=1&clock_us=1794382048000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62310 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=9&clock_us=1794382156000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62315 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=14&clock_us=1794382216000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62315 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=0&clock_us=1794382020000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62315 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=1&clock_us=1794382048000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54465 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=9&clock_us=1794382156000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54470 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=replay&cursor=14&clock_us=1794382216000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54470 - "GET /api/candles/inspect?symbol=NVDA&timeframe=1m&policy=all&start_ms=1794382080000&mode=live HTTP/1.1" 200 OK

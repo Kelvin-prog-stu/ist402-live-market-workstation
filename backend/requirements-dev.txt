@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0                 # backend test suite
+httpx==0.28.1                 # FastAPI TestClient
+playwright==1.65.0            # SmokeTest and evidence capture (drives an installed Edge/Chrome; no browser download needed)

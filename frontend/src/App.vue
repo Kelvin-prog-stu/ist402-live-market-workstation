@@ -1,0 +1,544 @@
+<template>
+  <div class="app" :class="{ 'is-replay': mode === 'replay' }" @keydown="onKey">
+    <a class="skip-link" href="#chart">Skip to chart</a>
+
+    <MarketHeader
+      :instruments="instruments"
+      :symbol="symbol"
+      :timeframe="timeframe"
+      :policy="policy"
+      :instrument="instrument"
+      :mode="mode"
+      :tz="tz"
+      :last="headerLast"
+      :ages="ages"
+      :feed="feed"
+      :link="linkView"
+      :replay="replay"
+      :session="sessionInfo"
+      @update:symbol="changeSymbol"
+      @update:timeframe="changeTimeframe"
+      @update:policy="changePolicy"
+    />
+
+    <Watchlist :instruments="instruments" :feed="feed" :symbol="symbol" :mode="mode" :now="serverNow"
+      @select="changeSymbol" />
+
+    <div class="workspace" :class="{ 'has-drawer': selectedStart != null }">
+      <main class="chart-col" aria-label="Chart">
+        <ChartPanel
+          id="chart"
+          ref="chartPanel"
+          :tz="tz"
+          :mode="mode"
+          :loading="loading"
+          :empty="!loading && !candleCount"
+          :empty-text="emptyText"
+          :at-latest="atLatest"
+          :latest="latest"
+          :hover="hover"
+          :timeframe="timeframe"
+          :decimals="decimals"
+          @hover="hover = $event"
+          @select="onSelect"
+          @at-latest="atLatest = $event"
+          @move="moveSelection"
+        />
+        <SelectedTable
+          :candle="selectedCandle || latest"
+          :pinned="selectedCandle != null"
+          :tz="tz"
+          :decimals="decimals"
+          :timeframe="timeframe"
+        />
+      </main>
+
+      <CandleInspector
+        v-if="selectedStart != null"
+        :data="inspect.data"
+        :loading="inspect.loading"
+        :error="inspect.error"
+        :mode="mode"
+        :tz="tz"
+        :decimals="decimals"
+        :timeframe="timeframe"
+        :replay="replay"
+        @close="closeInspector"
+        @show-obs="evidenceObs = $event"
+        @replay-interval="replayInterval"
+        @drill="drillToMinute"
+      />
+    </div>
+
+    <ReplayBar
+      :mode="mode"
+      :symbol="symbol"
+      :replay="replay"
+      :empty="replayEmpty"
+      :tz="tz"
+      :events="replayEvents"
+      @start="startReplay"
+      @control="replayControl"
+      @live="returnToLive"
+    />
+
+    <BottomPanels
+      :symbol="symbol"
+      :events="events"
+      :observations="recentObs"
+      :feed="feed"
+      :link="linkView"
+      :mode="mode"
+      :tz="tz"
+      :cursor="view.cursor"
+      :decimals="decimals"
+      @show-obs="evidenceObs = $event"
+    />
+
+    <footer class="footer">
+      <span>
+        Source: Yahoo Finance stream via yfinance (candles aggregated locally from sampled price updates, not exchange
+        tick data). Provider delay: not reported by the stream.
+      </span>
+      <span>
+        Charts:
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>
+        <a href="https://tradingview.github.io/lightweight-charts/docs" target="_blank" rel="noopener">Lightweight Charts™</a>
+        5.2.1, Apache-2.0 · Copyright © TradingView, Inc.
+      </span>
+    </footer>
+
+    <EvidenceDialog v-if="evidenceObs != null" :obs-id="evidenceObs" :tz="tz" @close="evidenceObs = null" />
+    <div v-if="notice" class="toast" role="alert">
+      {{ notice }} <button class="btn ghost sm" @click="notice = null">Dismiss</button>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import BottomPanels from './components/BottomPanels.vue'
+import CandleInspector from './components/CandleInspector.vue'
+import ChartPanel from './components/ChartPanel.vue'
+import EvidenceDialog from './components/EvidenceDialog.vue'
+import MarketHeader from './components/MarketHeader.vue'
+import ReplayBar from './components/ReplayBar.vue'
+import SelectedTable from './components/SelectedTable.vue'
+import Watchlist from './components/Watchlist.vue'
+import { getJSON } from './lib/api.js'
+import { ET } from './lib/format.js'
+import { applyCandles, applySnapshot, createView, isCurrent, nextSub, sortedCandles, updateOffset } from './lib/protocol.js'
+import { LiveSocket, socketUrl } from './lib/socket.js'
+
+const TF_MS = { '1m': 60_000, '5m': 300_000, '15m': 900_000, '1h': 3_600_000, '1d': 86_400_000 }
+
+const instruments = ref([])
+const symbol = ref(null)
+const timeframe = ref('1m')
+const policy = ref(null)
+const mode = ref('live')
+const view = reactive(createView())
+const candleCount = ref(0)
+const latest = shallowRef(null)
+const hover = shallowRef(null)
+const selectedStart = ref(null)
+const selectedCandle = shallowRef(null)
+const feed = shallowRef(null)
+const sessions = shallowRef({})
+const lastObs = shallowRef(null)
+const link = reactive({ state: 'connecting', attempt: 0, nextRetryAt: null, lastMessageAt: null })
+const offsetMs = ref(0)
+const now = ref(Date.now())
+const replay = shallowRef(null)
+const replayEvents = ref([])
+const replayEmpty = shallowRef(null)
+const replayRange = shallowRef(null)
+const events = ref([])
+const recentObs = ref([])
+const loading = ref(true)
+const notice = ref(null)
+const atLatest = ref(true)
+const evidenceObs = ref(null)
+const chartPanel = ref(null)
+const inspect = reactive({ data: null, loading: false, error: null })
+
+let socket = null
+let inspectAbort = null
+let inspectTimer = null
+let clockTimer = null
+let lastContext = null
+let pendingSeek = null
+
+const instrument = computed(() => instruments.value.find((i) => i.symbol === symbol.value) || null)
+const tz = computed(() => (instrument.value?.display_tz === 'UTC' ? 'UTC' : ET))
+const decimals = computed(() => (instrument.value?.asset_class === 'crypto' ? 2 : 2))
+const sessionInfo = computed(() => sessions.value?.[symbol.value] || instrument.value?.session || null)
+const serverNow = computed(() => now.value + offsetMs.value)
+
+const contextKey = () => `${view.mode}|${view.symbol}|${view.timeframe}|${view.policy}`
+
+const emptyText = computed(() => {
+  if (mode.value === 'replay') return 'No candles at this point of the replay yet. Press play or step.'
+  const s = sessionInfo.value
+  if (policy.value === 'regular' && s && !s.in_regular_session) {
+    return 'No regular-session candles recorded yet. The NYSE regular session is closed; switch the session to "All" to see overnight or extended-hours updates.'
+  }
+  return 'Waiting for the first recorded observation for this symbol.'
+})
+
+const headerLast = computed(() => {
+  if (mode.value === 'replay') {
+    const a = replay.value?.last_arrival
+    return a ? { price: a.price, source_ms: a.source_time_ms, receipt_us: a.receipt_time_us, obs_id: a.obs_id, market_hours: a.market_hours } : null
+  }
+  const o = lastObs.value
+  return o ? { price: o.price, source_ms: o.source_time_ms, receipt_us: o.receipt_time_us, obs_id: o.obs_id, market_hours: o.market_hours } : null
+})
+
+const ages = computed(() => {
+  if (mode.value === 'replay' && replay.value) {
+    const f = replay.value.feed || {}
+    return { source: f.source_age_ms, receipt: f.receipt_age_ms, state: f.state, induced: f.induced, clock: replay.value.clock_us / 1000 }
+  }
+  const sf = feed.value?.symbols?.[symbol.value]
+  const last = headerLast.value
+  const t = serverNow.value
+  // The feed status only knows this process's arrivals; the last stored observation covers restarts.
+  const srcMs = Math.max(sf?.last_source_ms || 0, last?.source_ms || 0) || null
+  const rcptMs = Math.max((sf?.last_receipt_us || 0) / 1000, (last?.receipt_us || 0) / 1000) || null
+  return {
+    source: srcMs ? t - srcMs : null,
+    receipt: rcptMs ? t - rcptMs : null,
+    state: sf?.state || feed.value?.upstream?.state || 'connecting',
+    induced: feed.value?.upstream?.induced_outage,
+    clock: t,
+  }
+})
+
+const linkView = computed(() => ({
+  state: link.state,
+  attempt: link.attempt,
+  heartbeatAge: link.lastMessageAt ? now.value - link.lastMessageAt : null,
+  nextRetryIn: link.nextRetryAt ? Math.max(0, link.nextRetryAt - now.value) : null,
+}))
+
+// ------------------------------------------------------------ subscriptions
+async function loadSample() {
+  // Course prompts 3-4: the synthetic CSV served by GET /api/history (practice data, no socket updates).
+  mode.value = 'sample'
+  replay.value = null
+  replayEmpty.value = null
+  const sub = nextSub(view, { mode: 'sample', symbol: 'SAMPLE', timeframe: timeframe.value, policy: 'regular' })
+  loading.value = true
+  try {
+    const rows = await getJSON(`/api/history?source=csv&timeframe=${timeframe.value}&include_meta=true`)
+    if (view.sub !== sub) return
+    onMessage({ type: 'snapshot', sub, cursor: 0, candles: rows, last_obs: null })
+  } catch (err) {
+    notice.value = `CSV sample could not be loaded: ${err.message}`
+    loading.value = false
+  }
+}
+
+function subscribeLive() {
+  if (!symbol.value) return
+  if (symbol.value === 'SAMPLE') {
+    loadSample()
+    return
+  }
+  mode.value = 'live'
+  replay.value = null
+  replayEmpty.value = null
+  replayEvents.value = []
+  const sub = nextSub(view, { mode: 'live', symbol: symbol.value, timeframe: timeframe.value, policy: policy.value })
+  loading.value = true
+  socket?.send({ op: 'subscribe', sub, symbol: symbol.value, timeframe: timeframe.value, policy: policy.value })
+}
+
+function startReplay({ from_us, to_us, speed = 1, autoplay = true, seek_us = null }) {
+  mode.value = 'replay'
+  replayEmpty.value = null
+  replayRange.value = { from_us, to_us, speed }
+  const sub = nextSub(view, { mode: 'replay', symbol: symbol.value, timeframe: timeframe.value, policy: policy.value })
+  loading.value = true
+  pendingSeek = seek_us
+  socket?.send({ op: 'replay.start', sub, symbol: symbol.value, timeframe: timeframe.value, policy: policy.value, from_us, to_us, speed, autoplay })
+}
+
+function replayControl(action, extra = {}) {
+  if (mode.value !== 'replay') return
+  socket?.send({ op: 'replay.control', sub: view.sub, action, ...extra })
+}
+
+function returnToLive() {
+  // The pinned candle stays selected; the live snapshot re-fetches its inspector data.
+  if (mode.value === 'replay') socket?.send({ op: 'replay.stop', sub: view.sub })
+  subscribeLive()
+}
+
+function resubscribe() {
+  if (mode.value === 'replay' && replayRange.value) {
+    startReplay({ ...replayRange.value, autoplay: false, seek_us: replay.value?.clock_us ?? null })
+  } else {
+    subscribeLive()
+  }
+}
+
+// ----------------------------------------------------------------- messages
+function refreshLatest() {
+  const all = sortedCandles(view)
+  candleCount.value = all.length
+  latest.value = all.length ? all[all.length - 1] : null
+  if (selectedStart.value != null) selectedCandle.value = view.candles.get(selectedStart.value) || null
+}
+
+function covers(start, target) {
+  return target >= start && target < start + (TF_MS[view.timeframe] || 60_000)
+}
+
+function onMessage(msg) {
+  switch (msg.type) {
+    case 'hello':
+      break
+    case 'status':
+      feed.value = msg.feed
+      sessions.value = msg.sessions || {}
+      offsetMs.value = updateOffset(offsetMs.value === 0 ? null : offsetMs.value, msg.server_time_us, Date.now())
+      break
+    case 'snapshot': {
+      if (!applySnapshot(view, msg)) return
+      const same = lastContext === contextKey()
+      lastContext = contextKey()
+      chartPanel.value?.setAll(sortedCandles(view), { keepRange: same })
+      refreshLatest()
+      lastObs.value = msg.last_obs
+      if (msg.feed) feed.value = msg.feed
+      if (msg.replay) replay.value = msg.replay
+      if (msg.session) sessions.value = { ...sessions.value, [msg.symbol]: msg.session }
+      loading.value = false
+      if (pendingSeek != null) {
+        replayControl('seek', { to_us: pendingSeek })
+        pendingSeek = null
+      }
+      if (selectedStart.value != null) {
+        chartPanel.value?.select(selectedStart.value)
+        scheduleInspector(0)
+      }
+      break
+    }
+    case 'candles': {
+      const r = applyCandles(view, msg)
+      if (!r) return
+      chartPanel.value?.applyChanged(r.changed.map((s) => view.candles.get(s)), r.removed, sortedCandles(view))
+      refreshLatest()
+      if (selectedStart.value != null && r.changed.some((s) => s === selectedStart.value)) scheduleInspector()
+      break
+    }
+    case 'observation':
+      if (!isCurrent(view, msg)) return
+      lastObs.value = msg.obs
+      recentObs.value = [msg.obs, ...recentObs.value].slice(0, 100)
+      break
+    case 'feed_event':
+      events.value = [msg.event, ...events.value].slice(0, 200)
+      break
+    case 'replay.state':
+      if (!isCurrent(view, msg)) return
+      if (selectedStart.value != null && replay.value && msg.replay.cursor !== replay.value.cursor) scheduleInspector()
+      replay.value = msg.replay
+      replayEvents.value = msg.events || []
+      break
+    case 'replay.empty':
+      if (!isCurrent(view, msg)) return
+      replayEmpty.value = msg
+      loading.value = false
+      break
+    case 'replay.stopped':
+      break
+    case 'resync':
+      if (isCurrent(view, msg)) resubscribe()
+      break
+    case 'error':
+      notice.value = msg.message
+      if (isCurrent(view, msg)) loading.value = false
+      break
+  }
+}
+
+// ----------------------------------------------------------------- inspector
+function onSelect(candle) {
+  if (!candle) return
+  if (mode.value === 'sample') {
+    // CSV rows have no observations behind them: pin the values in the table only.
+    selectedCandle.value = candle
+    chartPanel.value?.select(candle.meta.start_ms)
+    return
+  }
+  selectedStart.value = candle.meta.start_ms
+  selectedCandle.value = candle
+  chartPanel.value?.select(candle.meta.start_ms)
+  scheduleInspector(0)
+}
+
+function moveSelection(step) {
+  const all = sortedCandles(view)
+  if (!all.length) return
+  const current = selectedStart.value ?? selectedCandle.value?.meta?.start_ms ?? null
+  let i = all.findIndex((c) => c.meta.start_ms === current)
+  if (i < 0) i = all.length
+  const next = all[Math.min(all.length - 1, Math.max(0, i + step))]
+  onSelect(next)
+}
+
+function closeInspector() {
+  inspectAbort?.abort()
+  clearTimeout(inspectTimer)
+  selectedStart.value = null
+  selectedCandle.value = null
+  inspect.data = null
+  inspect.error = null
+  chartPanel.value?.select(null)
+}
+
+function scheduleInspector(delay = 700) {
+  clearTimeout(inspectTimer)
+  inspectTimer = setTimeout(fetchInspector, delay)
+}
+
+async function fetchInspector() {
+  if (selectedStart.value == null) return
+  inspectAbort?.abort()
+  const ctrl = new AbortController()
+  inspectAbort = ctrl
+  inspect.loading = true
+  const params = new URLSearchParams({
+    symbol: view.symbol, timeframe: view.timeframe, policy: view.policy, start_ms: String(selectedStart.value), mode: view.mode,
+  })
+  if (view.mode === 'replay' && replay.value) {
+    params.set('cursor', String(replay.value.cursor))
+    params.set('clock_us', String(replay.value.clock_us))
+  }
+  try {
+    const data = await getJSON(`/api/candles/inspect?${params}`, { signal: ctrl.signal })
+    if (ctrl.signal.aborted) return
+    inspect.data = data
+    inspect.error = null
+  } catch (err) {
+    if (err.name === 'AbortError') return
+    inspect.error = err.status === 404 && view.mode === 'replay'
+      ? 'This candle did not exist yet at the replay clock.'
+      : err.message
+    inspect.data = null
+  } finally {
+    if (inspectAbort === ctrl) inspect.loading = false
+  }
+}
+
+function replayInterval() {
+  const d = inspect.data
+  if (!d) return
+  const start = d.candle.meta.start_ms
+  const end = d.candle.meta.end_ms
+  startReplay({ from_us: (start - 60_000) * 1000, to_us: (end + 90_000) * 1000, speed: 1, autoplay: true })
+}
+
+function drillToMinute(startMs) {
+  timeframe.value = '1m'
+  selectedStart.value = startMs
+  if (mode.value === 'replay' && replayRange.value) {
+    startReplay({ ...replayRange.value, autoplay: false, seek_us: replay.value?.clock_us ?? null })
+  } else {
+    subscribeLive()
+  }
+}
+
+// ------------------------------------------------------------------ controls
+function changeSymbol(s) {
+  if (s === symbol.value) return
+  if (mode.value === 'replay') socket?.send({ op: 'replay.stop', sub: view.sub })
+  symbol.value = s
+  const inst = instrument.value
+  policy.value = inst?.default_policy || 'regular'
+  closeInspector()
+  selectedCandle.value = null
+  recentObs.value = []
+  lastObs.value = null
+  subscribeLive()
+  if (s !== 'SAMPLE') loadRecentObs()
+}
+
+function changeTimeframe(tf) {
+  if (tf === timeframe.value) return
+  timeframe.value = tf
+  closeInspector()
+  resubscribe()
+}
+
+function changePolicy(p) {
+  if (p === policy.value) return
+  policy.value = p
+  closeInspector()
+  resubscribe()
+}
+
+async function loadRecentObs() {
+  const sym = symbol.value
+  try {
+    const rows = await getJSON(`/api/observations?symbol=${encodeURIComponent(sym)}&limit=60`)
+    if (sym === symbol.value) recentObs.value = rows
+  } catch {
+    /* panel shows live pushes only */
+  }
+}
+
+function onKey(e) {
+  const tag = e.target?.tagName
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+  if (e.key === 'Escape' && selectedStart.value != null && evidenceObs.value == null) closeInspector()
+  if (mode.value === 'replay' && e.key === ' ' && tag !== 'BUTTON') {
+    e.preventDefault()
+    replayControl(replay.value?.playing ? 'pause' : 'play')
+  }
+}
+
+onMounted(async () => {
+  clockTimer = setInterval(() => { now.value = Date.now() }, 250)
+  try {
+    instruments.value = await getJSON('/api/instruments')
+  } catch (err) {
+    notice.value = `Backend not reachable (${err.message}). Start FastAPI on port 8000; the page reconnects automatically.`
+  }
+  const def = instruments.value.find((i) => i.default) || instruments.value[0]
+  symbol.value = def?.symbol || 'AAPL'
+  policy.value = def?.default_policy || 'regular'
+  socket = new LiveSocket(socketUrl(), {
+    onMessage,
+    onOpen: async () => {
+      if (!instruments.value.length) {
+        try {
+          instruments.value = await getJSON('/api/instruments')
+          notice.value = null
+        } catch { /* keep notice */ }
+      }
+      resubscribe()
+    },
+    onState: (s) => {
+      link.state = s.state
+      link.attempt = s.attempt
+      link.nextRetryAt = s.nextRetryAt
+      link.lastMessageAt = s.lastMessageAt
+    },
+  })
+  socket.connect()
+  loadRecentObs()
+  try {
+    const ev = await getJSON('/api/feed/events?limit=100')
+    events.value = ev.events
+  } catch { /* shown as empty */ }
+})
+
+onBeforeUnmount(() => {
+  clearInterval(clockTimer)
+  socket?.close()
+})
+</script>

@@ -1,0 +1,99 @@
+"""FastAPI application: wiring only.
+
+Start (from backend/):  python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from . import APP_VERSION
+from .api.routes import router
+from .api.ws import ws_endpoint
+from .config import PROJECT_DIR, Settings, load_settings
+from .instruments import get_instrument
+from .live.collector import Collector
+from .live.feed_state import FeedState
+from .live.hub import LiveHub
+from .storage.db import connect, init_db
+from .storage.queries import connections_between, load_observations
+from .storage.recorder import Store
+from .timeutil import now_us
+
+log = logging.getLogger("lmw")
+
+
+def create_app(settings: Settings | None = None, *, stream_factory=None, normalizer=None, provider: str = "yahoo",
+               client_library: str | None = None, provenance: str = "live_stream") -> FastAPI:
+    settings = settings or load_settings()
+    instruments = {s: get_instrument(s) for s in settings.symbols}
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        info = init_db(settings.db_path)
+        log.info("database ready: %s", info)
+        writer = connect(settings.db_path)
+        fixed = Store(writer).close_dangling(now_us())
+        if fixed["connections_closed"] or fixed["recordings_ended"]:
+            log.warning("reconciled rows left open by a previous process: %s", fixed)
+        feed = FeedState(settings.symbols, settings.thresholds, live_enabled=settings.live_enabled)
+        hub = LiveHub(instruments, feed)
+        since_us = now_us() - int(settings.live_memory_days * 86_400 * 1_000_000)
+        reader = connect(settings.db_path, readonly=True)
+        try:
+            for sym in instruments:
+                hub.load(load_observations(reader, sym, receipt_from_us=since_us))
+            hub.coverage.load(connections_between(reader, since_us, now_us()))
+            hub.cursor = max(hub.cursor, reader.execute("SELECT COALESCE(MAX(obs_id), 0) FROM observations")
+                             .fetchone()[0])
+        finally:
+            reader.close()
+        app.state.settings = settings
+        app.state.feed = feed
+        app.state.hub = hub
+        app.state.collector = None
+        if settings.live_enabled:
+            if stream_factory is None:
+                from .provider.yahoo import YahooStream, library_versions, normalize_frame
+                factory, norm, lib = YahooStream, normalize_frame, library_versions()
+            else:
+                factory, norm, lib = stream_factory, normalizer, client_library or "test stream"
+            collector = Collector(settings, writer, hub, feed, factory, norm, provider, lib, provenance)
+            app.state.collector = collector
+            await collector.start()
+
+        async def ticker():
+            while True:
+                await asyncio.sleep(settings.heartbeat_s)
+                try:
+                    hub.tick()
+                    if app.state.collector is not None:
+                        await app.state.collector.periodic()
+                except Exception:  # keep the heartbeat alive; errors are logged
+                    log.exception("tick failed")
+
+        tick_task = asyncio.create_task(ticker(), name="ticker")
+        try:
+            yield
+        finally:
+            tick_task.cancel()
+            if app.state.collector is not None:
+                await app.state.collector.stop()
+            writer.close()
+
+    app = FastAPI(title="Live Market Workstation", version=APP_VERSION, lifespan=lifespan)
+    app.include_router(router)
+    app.add_api_websocket_route("/ws", ws_endpoint)
+    dist = PROJECT_DIR / "frontend" / "dist"
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    return app
+
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+app = create_app()

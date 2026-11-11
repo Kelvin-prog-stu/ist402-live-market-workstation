@@ -1,0 +1,9 @@
+# Runtime dependencies (exact versions verified on 2026-11-11, Python 3.12.10, Windows 11).
+# A full lock of every transitive package is in requirements.lock.txt.
+fastapi==0.162.4
+uvicorn[standard]==0.54.0     # ASGI server; [standard] adds the websockets transport
+yfinance==1.8.0               # Yahoo Finance stream client (AsyncWebSocket + PricingData protobuf)
+websockets==17.4              # used by yfinance for the upstream connection
+protobuf==7.36.2              # decodes Yahoo PricingData messages
+python-dotenv==1.2.4          # optional local .env loading
+tzdata==2026.6                # IANA time zones for zoneinfo (needed on Windows)

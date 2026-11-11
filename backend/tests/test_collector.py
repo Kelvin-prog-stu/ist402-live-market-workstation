@@ -1,0 +1,215 @@
+"""Collector failure behaviour with a scripted fake upstream (SYNTHETIC frames, real SQLite, real asyncio)."""
+
+import asyncio
+
+from app.instruments import get_instrument
+from app.live.collector import UNREACHABLE_URL, Collector
+from app.live.feed_state import FeedState
+from app.live.hub import LiveHub
+from app.provider.fixture import fixture_frame, normalize_fixture_frame
+from app.storage.db import connect, init_db
+from app.timeutil import now_us
+from conftest import make_settings, ms
+
+
+class ScriptedStream:
+    """Each connection attempt takes the next scripted behaviour: ("refuse",) or ("queue", asyncio.Queue).
+
+    A queue stream yields frames put by the test; putting "DROP" makes the
+    connection fail, as a real network drop would.
+    """
+
+    script: list = []
+
+    def __init__(self, url, symbols):
+        if url == UNREACHABLE_URL:
+            self.behaviour = ("refuse",)  # induced outage target: nothing listens there
+        else:
+            self.behaviour = ScriptedStream.script.pop(0) if ScriptedStream.script else ("refuse",)
+        self.closed = asyncio.Event()
+
+    async def open(self):
+        if self.behaviour[0] == "refuse":
+            raise ConnectionRefusedError("scripted: connection refused")
+
+    async def frames(self):
+        q = self.behaviour[1]
+        while True:
+            getter = asyncio.ensure_future(q.get())
+            closer = asyncio.ensure_future(self.closed.wait())
+            done, pending = await asyncio.wait({getter, closer}, return_when=asyncio.FIRST_COMPLETED)
+            for p in pending:
+                p.cancel()
+            if closer in done:
+                return
+            item = getter.result()
+            if item == "DROP":
+                raise ConnectionError("scripted: connection dropped")
+            yield item
+
+    async def close(self):
+        self.closed.set()
+
+
+def frame(t, price, cum):
+    return fixture_frame("AAPL", ms(t), price, cum)
+
+
+def in_order(seen, expected):
+    """True when ``expected`` appears in ``seen`` as an ordered subsequence."""
+    it = iter(seen)
+    return all(any(s == e for s in it) for e in expected)
+
+
+async def wait_for(pred, timeout=6.0, tick=None):
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout
+    while not pred():
+        if loop.time() > end:
+            raise AssertionError("condition not reached in time")
+        if tick:
+            await tick()
+        await asyncio.sleep(0.02)
+
+
+def build(tmp_path):
+    settings = make_settings(tmp_path, live=True)
+    init_db(settings.db_path)
+    writer = connect(settings.db_path)
+    feed = FeedState(settings.symbols, settings.thresholds)
+    hub = LiveHub({"AAPL": get_instrument("AAPL")}, feed)
+    col = Collector(settings, writer, hub, feed, ScriptedStream, normalize_fixture_frame, "fixture", "pytest",
+                    provenance="synthetic_test")
+    return settings, writer, feed, hub, col
+
+
+def count(settings, sql="SELECT COUNT(*) FROM observations"):
+    conn = connect(settings.db_path, readonly=True)
+    try:
+        return conn.execute(sql).fetchone()[0]
+    finally:
+        conn.close()
+
+
+def kinds(settings):
+    conn = connect(settings.db_path, readonly=True)
+    try:
+        return [r[0] for r in conn.execute("SELECT kind FROM feed_events ORDER BY event_id")]
+    finally:
+        conn.close()
+
+
+def test_frames_are_committed_before_the_chart_sees_them(tmp_path):
+    async def run():
+        q = asyncio.Queue()
+        ScriptedStream.script = [("queue", q)]
+        settings, writer, feed, hub, col = build(tmp_path)
+        await col.start()
+        await q.put(frame("2026-11-09T15:00:05Z", "100", 1004))
+        await q.put(frame("2026-11-09T15:00:20Z", "103", 1009))
+        await wait_for(lambda: hub.cursor >= 2)
+        assert count(settings) == 2  # everything the hub applied is already in SQLite
+        assert feed.snapshot(now_us())["symbols"]["AAPL"]["state"] == "receiving"
+        await col.stop()
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_upstream_failure_while_browser_stays_connected(tmp_path):
+    async def run():
+        q1, q2 = asyncio.Queue(), asyncio.Queue()
+        ScriptedStream.script = [("queue", q1)] + [("refuse",)] * 12 + [("queue", q2)]
+        settings, writer, feed, hub, col = build(tmp_path)
+        browser = hub.add_client()
+        hub.subscribe(browser, 1, "AAPL", "1m", "regular")
+        seen = []
+
+        async def tick():
+            hub.tick()
+            await col.periodic()
+            state = feed.snapshot(now_us())["symbols"]["AAPL"]["state"]
+            if not seen or seen[-1] != state:
+                seen.append(state)
+
+        await col.start()
+        await q1.put(frame("2026-11-09T15:00:05Z", "100", 1004))
+        await wait_for(lambda: hub.cursor >= 1, tick=tick)
+        await q1.put("DROP")
+        await wait_for(lambda: "unavailable" in seen, tick=tick)
+        await wait_for(lambda: seen[-1] == "receiving" and "unavailable" in seen, timeout=8, tick=tick)
+        assert in_order(seen, ["receiving", "reconnecting", "unavailable", "receiving"]), seen
+        statuses = [m for m in list(browser.queue._queue) if m["type"] == "status"]
+        assert any(m["feed"]["upstream"]["state"] == "unavailable" for m in statuses)  # browser kept receiving
+        await col.stop()
+        ev = kinds(settings)
+        for k in ("disconnected", "connect_failed", "reconnect_scheduled", "unavailable", "gap_detected", "recovered"):
+            assert k in ev, k
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_induced_outage_uses_failing_attempts_and_recovers(tmp_path):
+    async def run():
+        q1, q2 = asyncio.Queue(), asyncio.Queue()
+        ScriptedStream.script = [("queue", q1), ("queue", q2)]
+        settings, writer, feed, hub, col = build(tmp_path)
+        await col.start()
+        await q1.put(frame("2026-11-09T15:00:05Z", "100", 1004))
+        await wait_for(lambda: hub.cursor >= 1)
+        await col.set_outage(True)
+
+        async def tick():
+            await col.periodic()
+
+        await wait_for(lambda: feed.is_unavailable(now_us()), tick=tick)
+        await col.periodic()  # the app's 1 s tick reports UNAVAILABLE as a feed event
+        await col.set_outage(False)
+        await wait_for(lambda: feed.upstream == "open")
+        await q2.put(frame("2026-11-09T15:00:20Z", "103", 1009))
+        await wait_for(lambda: hub.cursor >= 2)
+        await col.stop()
+        conn = connect(settings.db_path, readonly=True)
+        rows = conn.execute("SELECT kind, induced FROM feed_events ORDER BY event_id").fetchall()
+        induced_urls = conn.execute("SELECT COUNT(*) FROM connections WHERE induced = 1 AND url = ?",
+                                    (UNREACHABLE_URL,)).fetchone()[0]
+        conn.close()
+        assert ("induced_outage_started", 1) in [tuple(r) for r in rows]
+        assert ("unavailable", 1) in [tuple(r) for r in rows]
+        assert induced_urls >= 1
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_database_write_failure_is_honest_and_backlog_flushes_in_order(tmp_path):
+    async def run():
+        q = asyncio.Queue()
+        ScriptedStream.script = [("queue", q)]
+        settings, writer, feed, hub, col = build(tmp_path)
+        await col.start()
+        await q.put(frame("2026-11-09T15:00:05Z", "100", 1004))
+        await wait_for(lambda: hub.cursor >= 1)
+        await col.set_record_failure(True)
+        for t, p, v in (("15:00:20", "103", 1009), ("15:00:35", "102", 1010), ("15:00:50", "101", 1011)):
+            await q.put(frame(f"2026-11-09T{t}Z", p, v))
+        await wait_for(lambda: feed.recording.backlog == 3)
+        snap = feed.snapshot(now_us())
+        assert snap["recording"]["state"] == "failed" and "readonly" in snap["recording"]["error"]
+        assert snap["symbols"]["AAPL"]["state"] == "receiving"  # upstream is fine
+        assert count(settings) == 1 and hub.cursor == 1  # the chart did not advance on unsaved data
+        await col.set_record_failure(False)
+        await wait_for(lambda: hub.cursor >= 4)
+        conn = connect(settings.db_path, readonly=True)
+        got = conn.execute("SELECT price, receipt_time_us FROM observations ORDER BY obs_id").fetchall()
+        conn.close()
+        assert [r[0] for r in got] == ["100", "103", "102", "101"]
+        assert all(a[1] <= b[1] for a, b in zip(got, got[1:]))  # original receipt order and times kept
+        assert feed.recording.state == "ok"
+        await col.stop()
+        ev = kinds(settings)
+        assert ev.index("recording_failed") < ev.index("recording_recovered")
+        writer.close()
+
+    asyncio.run(run())

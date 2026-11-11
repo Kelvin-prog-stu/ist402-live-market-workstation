@@ -1,0 +1,64 @@
+{
+  "provenance": "Captured from wss://streamer.finance.yahoo.com/?version=2 via yfinance 1.8.0 AsyncWebSocket on 2026-11-11 (about 06:21 UTC, 01:21 ET). Real frames, kept only to pin decoding rules in tests.",
+  "frames": [
+    {
+      "symbol": "AAPL",
+      "receipt_time_us": 1794378089434511,
+      "raw_frame": "{\"type\":\"pricing\",\"message\":\"CgRBQVBMFT2qrUMYgPmllLloKgNOTVMwCDgERclbrb5lAAuXv9gBBPUCgApXwP0CEkd1vw==\"}",
+      "decoded_by_yfinance": {
+        "id": "AAPL",
+        "price": 347.33,
+        "time": "1794378088000",
+        "exchange": "NMS",
+        "quote_type": 8,
+        "market_hours": 4,
+        "change_percent": -0.3385909,
+        "change": -1.1800232,
+        "price_hint": "2"
+      }
+    },
+    {
+      "symbol": "NVDA",
+      "receipt_time_us": 1794378052230894,
+      "raw_frame": "{\"type\":\"pricing\",\"message\":\"CgROVkRBFXH9LEMYoKehlLloKgNOTVMwCDgERR1eG0BlQDODQNgBBPUCgMK1wP0CaHVLwA==\"}",
+      "decoded_by_yfinance": {
+        "id": "NVDA",
+        "price": 172.99,
+        "time": "1794378050000",
+        "exchange": "NMS",
+        "quote_type": 8,
+        "market_hours": 4,
+        "change_percent": 2.4276192,
+        "change": 4.100006,
+        "price_hint": "2"
+      }
+    },
+    {
+      "symbol": "BTC-USD",
+      "receipt_time_us": 1794378058258484,
+      "raw_frame": "{\"type\":\"pricing\",\"message\":\"CgdCVEMtVVNEFaEfkEcYkICUlLloIgNVU0QqA0NDQzApOAFF5ruDv0iAwNu42wFVEEOQR108GI9HZYDVP8R9cPaPR7ABgMDbuNsB2AEE4AGAwNu42wHoAYDA27jbAfIBA0JUQ4ECAAAAAM8tc0GJAgAAs1+mlXVC9QKA1T/E/QLmu4O/\"}",
+      "decoded_by_yfinance": {
+        "id": "BTC-USD",
+        "price": 73791.26,
+        "time": "1794377941000",
+        "currency": "USD",
+        "exchange": "CCC",
+        "quote_type": 41,
+        "market_hours": 1,
+        "change_percent": -1.0291717,
+        "day_volume": "29453152256",
+        "day_high": 73862.125,
+        "day_low": 73264.47,
+        "change": -767.33594,
+        "open_price": 73708.875,
+        "last_size": "29453152256",
+        "price_hint": "2",
+        "vol_24hr": "29453152256",
+        "vol_all_currencies": "29453152256",
+        "from_currency": "BTC",
+        "circulating_supply": 20110576.0,
+        "market_cap": 1483280350000.0
+      }
+    }
+  ]
+}

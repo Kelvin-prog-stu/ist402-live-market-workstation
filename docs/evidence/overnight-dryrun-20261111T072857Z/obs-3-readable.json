@@ -1,0 +1,20 @@
+[
+  {
+    "obs_id": 3,
+    "symbol": "NVDA",
+    "price": "172.25",
+    "cumulative_volume": null,
+    "market_hours": "overnight",
+    "classification": "original",
+    "duplicate_of": null,
+    "supersedes": null,
+    "revision": 0,
+    "source_time_utc": "2026-11-11T07:28:59.000Z",
+    "receipt_time_utc": "2026-11-11T07:29:02.317Z",
+    "receipt_lag_ms": 3316,
+    "validity": "valid",
+    "invalid_reason": null,
+    "recording_id": 2,
+    "connection_id": 2
+  }
+]

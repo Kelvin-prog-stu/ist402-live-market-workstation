@@ -1,0 +1,224 @@
+// Thin adapter over TradingView Lightweight Charts 5.2.1 (Apache-2.0).
+// Attribution: the library's TradingView logo (layout.attributionLogo) stays on,
+// and the page footer links to https://www.tradingview.com/ and the docs.
+//
+// Time values: the backend sends meta.time = candle start in UTC seconds; the
+// chart is told those are UTC and every label is formatted in the display zone.
+
+import {
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  HistogramSeries,
+  LineStyle,
+  TickMarkType,
+  createChart,
+  createSeriesMarkers,
+} from 'lightweight-charts'
+import { fmtDate, fmtTime } from './format.js'
+
+function css(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return v || fallback
+}
+
+function rgba(hex, a) {
+  const h = hex.replace('#', '')
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+}
+
+function gapText(ms) {
+  const min = Math.round(ms / 60_000)
+  return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m` : `${min}m`
+}
+
+function palette() {
+  return {
+    surface: css('--surface', '#15181d'),
+    surface3: css('--surface-3', '#232830'),
+    line: css('--line', '#2a3039'),
+    line2: css('--line-2', '#3a424e'),
+    ink3: css('--ink-3', '#7d8693'),
+    grid: css('--chart-grid', 'rgba(231,234,238,0.06)'),
+    bull: css('--bull', '#12a085'),
+    bear: css('--bear', '#e0685a'),
+    accent: css('--accent', '#8a7bf0'),
+    warn: css('--warn', '#e0a73c'),
+    mono: css('--font-mono', 'monospace'),
+  }
+}
+
+export class ChartAdapter {
+  constructor(el, { tz, onHover, onClick, onRangeChange }) {
+    this.tz = tz
+    this.p = palette()
+    const p = this.p
+    this.byStart = new Map()
+    this.data = []
+    this.selected = null
+    this.chart = createChart(el, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: p.surface },
+        textColor: p.ink3,
+        fontFamily: p.mono,
+        fontSize: 11,
+        attributionLogo: true,
+        panes: { separatorColor: p.line, separatorHoverColor: p.line2, enableResize: true },
+      },
+      grid: { vertLines: { color: p.grid }, horzLines: { color: p.grid } },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: p.ink3, style: LineStyle.Dashed, labelBackgroundColor: p.surface3 },
+        horzLine: { color: p.ink3, style: LineStyle.Dashed, labelBackgroundColor: p.surface3 },
+      },
+      rightPriceScale: { borderColor: p.line },
+      timeScale: {
+        borderColor: p.line,
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: 6,
+        barSpacing: 9,
+        tickMarkFormatter: (t, type) => this._tick(t, type),
+      },
+      localization: { timeFormatter: (t) => `${fmtDate(t * 1000, this.tz)} ${fmtTime(t * 1000, this.tz, { seconds: false })}` },
+    })
+    this.candles = this.chart.addSeries(CandlestickSeries, {
+      upColor: p.bull,
+      downColor: p.bear,
+      borderUpColor: p.bull,
+      borderDownColor: p.bear,
+      wickUpColor: p.bull,
+      wickDownColor: p.bear,
+      priceLineStyle: LineStyle.Dotted,
+    })
+    this.volume = this.chart.addSeries(
+      HistogramSeries,
+      { priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false },
+      1,
+    )
+    this.chart.panes()[1]?.setHeight(110)
+    this.markers = createSeriesMarkers(this.candles, [])
+    this.chart.subscribeCrosshairMove((param) => {
+      onHover?.(param.time != null ? this.byStart.get(param.time * 1000) || null : null)
+    })
+    this.chart.subscribeClick((param) => {
+      if (param.time != null) onClick?.(this.byStart.get(param.time * 1000) || null)
+    })
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => onRangeChange?.(this._atLatest(range)))
+  }
+
+  _tick(t, type) {
+    const ms = t * 1000
+    if (type === TickMarkType.Year || type === TickMarkType.Month || type === TickMarkType.DayOfMonth) {
+      return new Intl.DateTimeFormat('en-US', { timeZone: this.tz, month: 'short', day: 'numeric' }).format(ms)
+    }
+    return fmtTime(ms, this.tz, { seconds: type === TickMarkType.TimeWithSeconds })
+  }
+
+  _bar(c) {
+    const forming = !c.meta.complete
+    const up = c.close >= c.open
+    const base = up ? this.p.bull : this.p.bear
+    const bar = { time: c.meta.time, open: c.open, high: c.high, low: c.low, close: c.close }
+    if (forming) {
+      // A forming bar is drawn hollow-bodied (translucent fill) and labelled by a marker.
+      bar.color = rgba(base, 0.28)
+      bar.borderColor = base
+      bar.wickColor = base
+    }
+    return bar
+  }
+
+  _vol(c) {
+    if (c.volume == null) return { time: c.meta.time } // unknown volume: no bar, never a zero bar
+    const status = c.meta.volume_status
+    let color
+    if (status === 'partial') color = rgba(this.p.warn, 0.55)
+    else color = rgba(c.close >= c.open ? this.p.bull : this.p.bear, c.meta.complete ? 0.5 : 0.3)
+    return { time: c.meta.time, value: c.volume, color }
+  }
+
+  setAll(candles, { keepRange = false } = {}) {
+    // keepRange (reconnect / resync of the same view): setData keeps the current bar
+    // spacing and right-edge offset, so the user's zoom and scroll survive.
+    this.data = candles
+    this.byStart = new Map(candles.map((c) => [c.meta.start_ms, c]))
+    this.candles.setData(candles.map((c) => this._bar(c)))
+    this.volume.setData(candles.map((c) => this._vol(c)))
+    if (!keepRange && candles.length) {
+      const n = candles.length
+      const shown = Math.min(n, 120)
+      this.chart.timeScale().setVisibleLogicalRange({ from: n - shown - 0.5, to: n - 0.5 + Math.max(3, shown * 0.08) })
+    }
+    this._markers()
+  }
+
+  applyChanged(changed, removed, allSorted) {
+    if (removed.length) {
+      this.setAll(allSorted, { keepRange: true })
+      return
+    }
+    const last = this.data.length ? this.data[this.data.length - 1].meta.start_ms : -Infinity
+    const ordered = [...changed].sort((a, b) => a.meta.start_ms - b.meta.start_ms)
+    for (const c of ordered) {
+      const historical = c.meta.start_ms < last
+      this.candles.update(this._bar(c), historical)
+      this.volume.update(this._vol(c), historical)
+    }
+    this.data = allSorted
+    this.byStart = new Map(allSorted.map((c) => [c.meta.start_ms, c]))
+    this._markers()
+  }
+
+  select(startMs) {
+    this.selected = startMs
+    this._markers()
+  }
+
+  _markers() {
+    const m = []
+    for (const c of this.data) {
+      // Mark only revisions that rewrote earlier data (out-of-order arrival or provider correction);
+      // ordinary post-close updates delayed by transport lag are listed in the inspector instead.
+      if (c.meta.late_revision > 0) {
+        m.push({ time: c.meta.time, position: 'belowBar', color: this.p.warn, shape: 'circle', text: `R${c.meta.late_revision}` })
+      }
+    }
+    // Lightweight Charts spaces bars by index, so a pause in the data would look continuous. Within one
+    // display-local day, label the first bar after a pause longer than max(2 intervals, 5 min). No bars are invented.
+    for (let i = 1; i < this.data.length; i++) {
+      const prev = this.data[i - 1]
+      const c = this.data[i]
+      const len = prev.meta.end_ms - prev.meta.start_ms
+      const gap = c.meta.start_ms - prev.meta.end_ms
+      if (len < 86_400_000 && gap >= Math.max(2 * len, 300_000) &&
+          fmtDate(prev.meta.start_ms, this.tz) === fmtDate(c.meta.start_ms, this.tz)) {
+        m.push({ time: c.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'circle', text: `gap ${gapText(gap)}` })
+      }
+    }
+    const last = this.data[this.data.length - 1]
+    if (last && !last.meta.complete) {
+      m.push({ time: last.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'square', text: 'forming' })
+    }
+    if (this.selected != null && this.byStart.has(this.selected)) {
+      m.push({ time: this.selected / 1000, position: 'aboveBar', color: this.p.accent, shape: 'arrowDown', text: 'pinned' })
+    }
+    m.sort((a, b) => a.time - b.time)
+    this.markers.setMarkers(m)
+  }
+
+  _atLatest(range) {
+    if (!range || !this.data.length) return true
+    return range.to >= this.data.length - 1.5
+  }
+
+  jumpToLatest() {
+    this.chart.timeScale().scrollToRealTime()
+  }
+
+  destroy() {
+    this.chart.remove()
+  }
+}

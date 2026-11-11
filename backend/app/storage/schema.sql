@@ -1,0 +1,114 @@
+-- Live Market Workstation schema, version 1.
+--
+-- Time units (all UTC integers):
+--   *_ms  milliseconds since 1970-01-01T00:00:00Z  (provider source time)
+--   *_us  microseconds since 1970-01-01T00:00:00Z  (backend receipt / record time)
+--
+-- observations is append-only: rows are never updated or deleted. A duplicate
+-- points at the row it repeats (duplicate_of); a correction points at the row it
+-- replaces (supersedes). Candles are not stored; they are recomputed from these
+-- rows by the versioned aggregation code, so they cannot drift from the log.
+
+CREATE TABLE IF NOT EXISTS schema_info (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recordings (
+    recording_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider            TEXT    NOT NULL,              -- yahoo | fixture
+    provenance          TEXT    NOT NULL,              -- live_stream | synthetic_test
+    symbols_json        TEXT    NOT NULL,              -- JSON array of subscribed symbols
+    started_at_us       INTEGER NOT NULL,              -- backend clock when the collector started
+    ended_at_us         INTEGER,                       -- NULL while running (or after a crash)
+    schema_version      INTEGER NOT NULL,
+    normalizer_version  TEXT    NOT NULL,
+    aggregation_version TEXT    NOT NULL,
+    client_library      TEXT    NOT NULL,              -- e.g. "yfinance 1.8.0; websockets 17.4"
+    config_json         TEXT    NOT NULL,              -- thresholds and options at start
+    note                TEXT
+);
+
+CREATE TABLE IF NOT EXISTS connections (
+    connection_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    recording_id   INTEGER NOT NULL REFERENCES recordings(recording_id),
+    attempt        INTEGER NOT NULL,                   -- attempt number since the last success
+    url            TEXT    NOT NULL,
+    induced        INTEGER NOT NULL DEFAULT 0,         -- 1 = induced-outage test attempt
+    started_at_us  INTEGER NOT NULL,
+    opened_at_us   INTEGER,                            -- NULL when the attempt failed
+    closed_at_us   INTEGER,
+    close_reason   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_connections_recording ON connections(recording_id, connection_id);
+
+CREATE TABLE IF NOT EXISTS observations (
+    obs_id              INTEGER PRIMARY KEY AUTOINCREMENT, -- local identity = ingestion sequence (never reused)
+    recording_id        INTEGER NOT NULL REFERENCES recordings(recording_id),
+    connection_id       INTEGER REFERENCES connections(connection_id),
+    provider            TEXT    NOT NULL,
+    symbol              TEXT,                              -- NULL only when the frame could not be decoded
+    provider_event_id   TEXT,                              -- NULL for Yahoo (no event id in PricingData)
+    provider_seq        INTEGER,                           -- NULL for Yahoo (no sequence number)
+    corrects_event_id   TEXT,                              -- provider correction reference (fixtures)
+    source_time_ms      INTEGER,                           -- provider "time" field
+    receipt_time_us     INTEGER NOT NULL,                  -- backend wall clock when the frame arrived
+    recorded_at_us      INTEGER NOT NULL,                  -- backend clock inside the insert transaction
+    price               TEXT,                              -- decimal text rounded to the provider precision
+    price_raw           REAL,                              -- value as decoded (protobuf float32)
+    cumulative_volume   INTEGER,                           -- provider day_volume (running session total)
+    market_hours        TEXT,                              -- provider session label
+    validity            TEXT    NOT NULL CHECK (validity IN ('valid', 'invalid')),
+    invalid_reason      TEXT,
+    classification      TEXT    NOT NULL CHECK (classification IN ('original', 'exact_repeat', 'revision', 'quarantined')),
+    duplicate_of        INTEGER REFERENCES observations(obs_id),
+    supersedes          INTEGER REFERENCES observations(obs_id),
+    revision            INTEGER NOT NULL DEFAULT 0,
+    classification_note TEXT,
+    same_time_distinct  INTEGER NOT NULL DEFAULT 0,        -- an earlier, different payload shares symbol + source time
+    arrived_late        INTEGER NOT NULL DEFAULT 0,        -- source time earlier than one already recorded
+    late_by_ms          INTEGER,
+    payload_key         TEXT,                              -- sha256 of the canonical decoded payload
+    payload_b64         TEXT,                              -- original protobuf message (base64) as received
+    payload_json        TEXT,                              -- decoded fields (protobuf JSON mapping)
+    raw_frame           TEXT                               -- full frame text when it could not be decoded
+);
+CREATE INDEX IF NOT EXISTS idx_obs_symbol_source ON observations(symbol, source_time_ms, obs_id);
+CREATE INDEX IF NOT EXISTS idx_obs_payload_key   ON observations(provider, symbol, payload_key);
+CREATE INDEX IF NOT EXISTS idx_obs_event         ON observations(provider, symbol, provider_event_id)
+    WHERE provider_event_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_obs_receipt       ON observations(receipt_time_us);
+CREATE INDEX IF NOT EXISTS idx_obs_recording     ON observations(recording_id, obs_id);
+
+CREATE TABLE IF NOT EXISTS feed_events (
+    event_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    recording_id   INTEGER REFERENCES recordings(recording_id),
+    connection_id  INTEGER REFERENCES connections(connection_id),
+    at_us          INTEGER NOT NULL,
+    kind           TEXT    NOT NULL,
+    symbol         TEXT,
+    detail_json    TEXT    NOT NULL DEFAULT '{}',
+    induced        INTEGER NOT NULL DEFAULT 0              -- 1 = caused by an induced failure test
+);
+CREATE INDEX IF NOT EXISTS idx_feed_events_at ON feed_events(at_us);
+CREATE INDEX IF NOT EXISTS idx_feed_events_recording ON feed_events(recording_id, event_id);
+
+-- Human-readable view used in evidence queries.
+CREATE VIEW IF NOT EXISTS observations_readable AS
+SELECT obs_id,
+       symbol,
+       price,
+       cumulative_volume,
+       market_hours,
+       classification,
+       duplicate_of,
+       supersedes,
+       revision,
+       strftime('%Y-%m-%dT%H:%M:%fZ', source_time_ms / 1000.0, 'unixepoch')   AS source_time_utc,
+       strftime('%Y-%m-%dT%H:%M:%fZ', receipt_time_us / 1000000.0, 'unixepoch') AS receipt_time_utc,
+       receipt_time_us / 1000 - source_time_ms                                 AS receipt_lag_ms,
+       validity,
+       invalid_reason,
+       recording_id,
+       connection_id
+FROM observations;

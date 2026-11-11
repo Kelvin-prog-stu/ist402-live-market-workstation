@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Runtime databases and logs (recordings stay local; evidence exports live in docs/evidence)
+runtime/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+!docs/evidence/**/*.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+
+# Raw browser recordings (the trimmed demo.mp4 / highlight.mp4 next to them are kept)
+docs/evidence/**/video/
+
+# Editors / OS / local agent tooling
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

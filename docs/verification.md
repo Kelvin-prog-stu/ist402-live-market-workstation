@@ -1,0 +1,172 @@
+# Verification record
+
+Every entry gives the command or action, the expected result and the **observed** result. Times are
+2026-11-11 unless noted (ET = America/New_York, EST, UTC−5). "PENDING" means the check has not run yet;
+nothing here is copied from expectations.
+
+`PY` = `C:\Users\Admin\.venvs\live-market-workstation\Scripts\python.exe`.
+
+## 1. Environment — CHECK → TAKE ACTION → VERIFY
+
+**CHECK (01:15 ET).** Windows 11 Home 10.0.26200 (time zone Eastern Standard Time). System Python 3.12.10
+(`%LOCALAPPDATA%\Programs\Python\Python312`) had none of the needed packages (only `requests`). Node.js v24.19.0,
+npm 11.17.0, Git 2.55.0, uv 0.12.22, Microsoft Edge (Playwright reports 157.0.4341.42), Google Chrome, ffmpeg 9.0.2
+(WinGet). No course starter code existed; the starter (`Downloads/live_market_workstation.zip`) contained prompts
+01–14 and `sample-candles.csv`, now in `prompts/`.
+
+**TAKE ACTION.** Approval basis: the student's Part 4.1 prompt (`prompts/00-…`) asked for a complete working
+application and reversible decisions without stopping to ask. Everything was installed into project-only
+locations; nothing global.
+
+| Purpose | Command | Target / files changed |
+| --- | --- | --- |
+| Python env outside OneDrive (same pattern as the student's other projects) | `uv venv C:\Users\Admin\.venvs\live-market-workstation --python 3.12` | new venv |
+| Backend runtime + tests | `uv pip install yfinance fastapi "uvicorn[standard]" pytest httpx` | venv; pins written to `backend/requirements*.txt` |
+| Browser SmokeTest/evidence | `uv pip install playwright` (drives installed Edge; no browser download) | venv; `backend/requirements-dev.txt` |
+| Frontend | `npm install` with exact versions in `frontend/package.json` | `frontend/node_modules`, `package-lock.json` |
+| Evidence video | hard link of the existing ffmpeg 9.0.2 into `<venv>\ms-playwright\ffmpeg-1013` (no download) | venv folder |
+
+**VERIFY (01:35–02:00 ET).** `PY -c "import yfinance, fastapi, uvicorn, websockets, google.protobuf"` → yfinance
+1.8.0, fastapi 0.162.4, uvicorn 0.54.0, websockets 17.4, protobuf 7.36.2 ✔. `node -e` version print → vue 3.5.44,
+vite 8.3.7, lightweight-charts 5.2.1, vitest 5.0.5, @vitejs/plugin-vue 6.0.10 ✔. Version choice: lightweight-charts
+5.3.0 was released 2026-11-10, so the established 5.2.1 was pinned; Vite 8.3.7 includes the 2026-11-09 patch line.
+
+## 2. Yahoo payload inspection (course prompt 5)
+
+| When (UTC) | Action | Observed |
+| --- | --- | --- |
+| 06:20:50–06:22:05 | Bounded 75 s subscription via `yf.AsyncWebSocket`, 13 symbols | 124 frames: NVDA 46, EURUSD=X 41, BTC-USD 16, ETH-USD 14, MSFT 5, AAPL 2; **0** for ES=F, NQ=F, MNQ=F, MES=F, CL=F, GC=F. Connection opened in 0.10 s |
+| 06:23 | 90 s, futures + indices + ETFs | QQQ 10, SPY 1; **0** for ES=F, NQ=F, MNQ=F, MES=F, YM=F, RTY=F, CL=F, GC=F, ZN=F, 6E=F, ^GSPC, ^NDX, ^VIX |
+| 09:05–09:08 (04:05 ET) | 180 s probe: AAPL, MSFT, NVDA, SPY, QQQ, TSLA, ES=F, NQ=F, MNQ=F | connection opened, **0 frames** |
+| 07:44–11:21 (02:44–06:21 ET) | Continuous recording by the development backend (5 symbols) | overnight equity frames (`market_hours=4`) until 04:00 ET; **no equity frames 04:00–05:20 ET** (BTC-USD every ~5 s throughout); from 05:20 ET equities resumed with `market_hours` **and** `day_volume` absent |
+| ≥ 14:30 (09:30 ET) | Regular session | see §7 |
+
+Findings (frames in `backend/tests/fixtures/yahoo_frames_captured_2026-11-11.json`):
+- Frame = `{"type":"pricing","message":<base64 PricingData>}`; yfinance decodes with `MessageToDict`.
+- `time` = epoch **milliseconds** as a string (e.g. `1794378088000` = 06:21:28Z); whole seconds observed.
+- Receipt − source lag: equities 1.2–3.4 s; crypto 2.2–117 s (first frame after subscribe is an old snapshot).
+- `price` is float32; shown via shortest repr (347.33) and rounded to `price_hint` (2) on storage.
+- Equities at 01:21 ET: `market_hours = 4` (not in yfinance's documented 0–3), **no `day_volume`** → labelled
+  `overnight` (inferred); candle volume unknown overnight.
+- Crypto: `day_volume = vol_24hr = last_size = 29453152256` (rolling 24 h dollar volume) → not usable per minute.
+  It also *decreased* within three minutes (29 453 152 256 → 29 434 959 872), which a running daily total cannot do.
+- protobuf3 does not transmit zero values. Pre-market frames therefore omit `market_hours` (code 0 = pre-market)
+  and `day_volume`. Since normalizer `yahoo-norm-2`, an absent `market_hours` is labelled `pre`; an absent
+  `day_volume` stays *unknown* (it cannot be told apart from zero), so the first regular-session minute of a day
+  has unknown volume with a lower bound, and later minutes are derived.
+- No event id, sequence or correction field exists in `pricing.proto` → no Yahoo revision can be identified.
+- Real repeats: 3 byte-identical frames (NVDA ×2, MSFT) about 1.0 s after the original. 14 of 107 symbol-second
+  groups contained different payloads in the same second. 0 out-of-order arrivals in the sample.
+
+## 3. Course prompts 01–09
+
+| Prompt | Check | Expected | Observed |
+| --- | --- | --- | --- |
+| 01 Structure | Folder tree, README, AGENTS (SmokeTest/AutoLoop/CHECK→ACTION→VERIFY), design-pipeline, verification, prompts, handoffs | present | present ✔ |
+| 02 Vue↔FastAPI | 07:33:32Z `GET :8000/api/health` vs `GET :5173/api/health` (Vite proxy) | same JSON | both 200, same body (`status ok, app 0.1.0, schema 1, mode live`) ✔ |
+| 02 | Stop FastAPI, repeat proxy request (07:33:35Z) | fails | **502** ✔ |
+| 02 | Restart FastAPI, repeat (07:33:38Z) | recovers | 200 ✔ |
+| 03 CSV history | `GET /api/history` row 2026-11-09T14:31:00Z | 102, 104, 100, 101, 850 | `{"open":102,"high":104,"low":100,"close":101,"volume":850}` ✔ (`test_api.py`) |
+| 04 Chart | Browser: SAMPLE, pin 09:31 ET (14:31 UTC) candle | close 101, volume 850 | `101.00`, `850` ✔ (SmokeTest, screenshot `01-csv-sample-0931.png`) |
+| 05 Yahoo update | Bounded subscription; ticker, price, source time, receipt time, volume field | received | see §2 ✔ (equity volume semantics in regular session: §7) |
+| 06 SQLite recorder | Disposable DB: same observation twice; changed value with same source time; restart | repeat flagged, both kept; reopen identical | `exact_repeat` + `duplicate_of`; changed value kept as `original` + `same_time_distinct`; reader count excluding repeats = 1; rows identical after reopen ✔ (`test_recorder.py`) |
+| 07 Candles | Course observations 14:59:59/15:00:05/15:00:20/15:00:50 | 15:00 → O100 H103 L100 C101 V11; forming before 15:01, complete after; same with middle row late | O100 H103 L100 C101 V11; forming at 15:00:59.999, complete at 15:01:00; late delivery: H101→103 after arrival, V11, revision 1 ✔ (`test_candles.py`) |
+| 07 | Missing baseline / reset | unknown | unknown (+ lower bound); `counter_regression` then re-baseline ✔ (`test_volume.py`) |
+| 07A Timeframes | CSV 5m @14:30 | O100 H105 L99 C104 V3550, partial | exact values; coverage 3/5; daily 3/390 ✔ |
+| 07A | +14:35 minute; +next session minute | 2nd 5m candle, same day; new daily candle | ✔ (`test_rollup.py`) |
+| 08 Live updates | Follow an actual Yahoo update from SQLite row to the candle on screen | values match | NVDA overnight: inspector close obs #3 (172.25) = SQLite row read by CLI ✔ (dry run §6); regular-session AAPL: §7 |
+| 08 | Disconnect upstream with page open | status changes while browser link stays connected | Unavailable + "Browser link Connected" ✔ (§6) |
+| 09 Replay | Restart with live feed off; replay; compare with SQLite; run twice | equal, count unchanged | ✔ overnight dry run (§6); regular session §7 |
+
+## 4. Automated tests
+
+| Suite | Command | Observed (latest run) |
+| --- | --- | --- |
+| Backend | `cd backend; PY -m pytest` | **71 passed** (06:28 ET, frozen code digest `9e2538f9…`); five consecutive full runs were stable earlier (68 tests at that time) |
+| Frontend | `cd frontend; npm test` | **9 passed** (protocol.test.js 7, format.test.js 2) |
+| Build | `cd frontend; npm run build` | success, 31 modules, JS 300 kB (101 kB gzip) |
+
+Backend coverage by file: `test_candles.py` (course example, ordering, repeats, invalid/out-of-session, insertion
+order), `test_volume.py` (late arrival moves volume 9→15 and 10→4, provider correction, missing baseline, missing
+field + gap allocation, regression, same-second inversion, new trading day, crypto rolling volume, partial
+5-minute volume, incremental = batch), `test_rollup.py` (CSV row, 7A cases, 09:30 alignment, early close 2026-11-27,
+holiday, DST, unverified year), `test_recorder.py` (prompt 6, corrections chain, late flag, quarantine reasons,
+append-only + restart, killed-process reconciliation), `test_yahoo_normalize.py` (captured frames, float32 price,
+payload keys, rejection reasons), `test_feed_state.py`, `test_hub.py` (snapshot/increment cursor, interval closes
+without a message, sub-id switch, coverage meta, resync on overflow, independent clients), `test_collector.py`
+(commit before chart, upstream failure with browser connected, induced outage, database write failure with ordered
+backlog flush), `test_replay.py` (parity at every cursor, late row visible only at its arrival, correction timing,
+step/seek, pre-roll baseline, read-only, empty range, replayed status), `test_api.py` (HTTP, inspector at a past
+cursor, WebSocket snapshot/replay/stale subs, origin check, restart + `rebuild-check`).
+
+## 5. SmokeTest (one command, real browser, disposable synthetic database)
+
+`PY scripts\smoke_test.py` → `docs/evidence/smoke/<stamp>/report.json` + screenshots.
+
+| Run (UTC) | Result | Notes |
+| --- | --- | --- |
+| 20261111T072311Z | **8 passed, 2 failed** | CSV 09:31 check showed 104.00/1,500: ←/→ did not move from a pinned CSV candle (selection tracked only for inspector candles). Fixed in `App.vue` `moveSelection` |
+| 20261111T072335Z | 10 passed | after the fix |
+| 20261111T073414Z | 10 passed | after graceful-stop, reconciliation and inspector changes |
+| 20261111T112803Z | 10 passed | frozen code used for the live capture (digest `9e2538f9…`, watchlist, gap markers, normalizer `yahoo-norm-2`) |
+
+Checks: header upstream state; CSV close 101/volume 850; inspector high 104.50 and volume 15 after the late row;
+late row #7 listed and tagged; SQLite recomputation (separate process) = screen; evidence dialog = `show-obs 7`;
+replay label and clock; return to live.
+
+## 6. Checks on real Yahoo data (overnight session, development database)
+
+| When | Action | Observed |
+| --- | --- | --- |
+| 06:52 UTC | Backend live (5 symbols); `/api/health`, `/api/status`, `/api/history?source=recorded&symbol=NVDA&policy=all` | upstream open; AAPL/NVDA/BTC receiving; 06:52 NVDA candle: 10 updates, volume `unknown` (no field), `connected_ratio 0.4022` (socket opened at :33 into the minute), flag `same_time_distinct` |
+| 06:53 UTC | WebSocket probe: subscribe, 12 s of increments, replay start/step/seek/play | snapshot cursor 46; all 14 increments had cursor > 46; no messages for the old sub after replay start; replayed status `receiving` at clock 06:53:21 |
+| 06:54:09–06:54:51 UTC | Induced outage via `POST /api/admin/outage` | receiving → reconnecting within 1 s → unavailable at 30.1 s (5 refused attempts, backoff 1→2→3.7→6.5→14.9 s, `ConnectionRefusedError [WinError 1225]`) → open ~1 s after ending; `gap_detected` 06:54:09.94→06:54:51.07 and `recovered` events |
+| 06:55:40–06:55:56 UTC | Induced recording failure | upstream receiving; recording failed `OperationalError: attempt to write a readonly database`; backlog 5→19; DB rows constant at 141 → after ending: 19 flushed, 164 rows, receipt order monotonic, `recording_failed`/`recording_recovered` events |
+| 07:05 UTC | Built-in browser, NVDA 02:09 ET candle | inspector: 29 eligible updates; **#317 excluded as exact repeat of #315** (real Yahoo repeat 2.0 s later); post-close update #337 (source 02:09:59, received 02:10:01.1) |
+| 07:44–11:21 UTC | Sustained run of the development backend (5 symbols, 3.6 h, overnight + pre-market) | 7 898 commits, recording `ok`, worst commit 50.6 ms after receipt, backlog 0; process working set 59.8 MB, 74.6 s CPU |
+| 07:28:57–07:31 UTC | `scripts/capture_evidence.py --symbol NVDA --policy all --no-require-volume` (dry run, fresh DB) | **14 passed, 0 failed**: live update; inspector → obs #3 SQLite row = CLI row; induced outage → Unavailable with browser link Connected; replay while unavailable equals live candle; recovery gap 58.6 s; restart with live off → recording retrieved; two replays identical and equal to SQLite; observation count 11 → 11. Evidence: `docs/evidence/overnight-dryrun-20261111T072857Z/` (screenshots, `demo.mp4`, `evidence.json`, source manifest) |
+
+## 7. Live evidence — US regular session (AAPL)
+
+PENDING. Planned command after 09:30 ET: `PY scripts\capture_evidence.py --symbol AAPL` (default database
+`runtime/market.sqlite3`). Results, observation IDs, queries and the code revision will be recorded here from
+`docs/evidence/live-<stamp>/evidence.json`.
+
+## 8. Fresh environment
+
+02:36–02:38 ET (07:36–07:38 UTC). The project was copied without `node_modules`, `dist`, `runtime`, `.git`,
+caches and evidence to a temporary folder, then set up only with the README commands:
+
+| Step | Command | Observed |
+| --- | --- | --- |
+| New environment | `python -m venv .venv` (plain Python 3.12.10) | ok, 7.4 s |
+| Pinned install | `.venv\Scripts\python -m pip install -r backend/requirements-dev.txt` | ok, 55.3 s |
+| Frontend | `npm ci` → `npm run build` | 57 packages, 3.6 s; build ok |
+| Database | `python -m app.cli init-db` | created schema v1 |
+| Tests | `python -m pytest -q` / `npm test` | all passed (69 at that time) / 9 passed |
+| Start | `uvicorn app.main:app --port 8123` (live) | `/api/health` status ok, mode live, 0 observations; after 5 s upstream `open`; built UI served at `/` |
+| SmokeTest | `python scripts/smoke_test.py` | **10 passed, 0 failed** (report 20261111T073722Z in the copy) |
+
+## 9. Problems found by verification and fixed
+
+| Found by | Problem | Fix |
+| --- | --- | --- |
+| Reading yfinance 1.8.0 source | `listen()` drops raw frames and never re-opens a dropped socket | own frame loop + reconnects (`provider/yahoo.py`, `live/collector.py`) |
+| Real frames | Same-second inversions would have looked like volume resets | regression = lower total at a *later* source time only |
+| Browser | Every candle marked "R" because Yahoo's 1–3 s lag delivers final updates after the minute | `late_revision` (out-of-order/corrections) drives the marker; transport-delayed updates listed in the inspector |
+| Browser | Page wider than the viewport (grid min-content) | `grid-template-columns: minmax(0, 1fr)` |
+| Browser | Header ages blank after a backend restart | ages fall back to the last stored observation |
+| SQLite row | `recorded_at_us` equal to `receipt_time_us` (coarse Windows clock in Python 3.12) | precise wall clock in `timeutil.now_us()` |
+| Tests | Feed state treated time 0 as missing; quiet timer after reconnect used pre-outage update | explicit None checks; age from max(last update, connection open) |
+| Tests | Feed events could be written twice (run loop and tick flushing together) | `asyncio.Lock` around event flushing |
+| Tests | Live inspector reported the loaded rows' max id, not the hub cursor | inspector uses the hub cursor at request time |
+| SmokeTest | Keyboard selection on the CSV sample | see §5 |
+| Dry run | Killed process left a connection "open", so replay showed `stale` instead of `unavailable` | graceful CTRL+BREAK stop in scripts; startup `close_dangling` reconciliation (estimated close = last receipt), event `previous_run_reconciled` |
+
+## 10. Remaining limitations
+
+- Candles come from sampled updates; volume per minute is attributed by running-total differences (boundary
+  shares flagged); provider delay is not reported by Yahoo.
+- Yahoo provided no futures frames in two probes; the futures path is reserved but not demonstrated.
+- Coverage uses receipt-time connection intervals against source-time candles (approximate at edges).
+- Canvas instructions (rubric, filenames, packaging) could not be read without the student's sign-in.

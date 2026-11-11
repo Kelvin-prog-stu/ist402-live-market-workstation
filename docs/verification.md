@@ -198,7 +198,8 @@ caches and evidence to a temporary folder, then set up only with the README comm
 | SmokeTest | `python scripts/smoke_test.py` | **10 passed, 0 failed** (report 20261111T073722Z in the copy) |
 
 GitHub Actions (clean Ubuntu runner, Python 3.12, Node 24, Chromium): workflow `tests` on commit `97f8f08`
-(run 43013385512, 2026-11-11 ~06:37 ET) — **backend success, frontend success, smoke success**.
+(run 43013385512, 2026-11-11 ~06:37 ET) — **backend success, frontend success, smoke success**. On the submitted
+commit `f3a91ed` (run 43076353387, 13:17–13:19 ET) — **backend success, frontend success, smoke success**.
 
 ## 9. Problems found by verification and fixed
 

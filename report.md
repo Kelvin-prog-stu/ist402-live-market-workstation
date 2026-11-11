@@ -1,8 +1,8 @@
 # IST 402 · Assignment 4 · Part 4.1 — Market Data and the Dashboard
 
 **Student:** Kelvin Asiedu · **Course:** IST 402 Section 003, Fall 2026
-**GitHub repository:** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation · **Submitted version (commit):** `f3a91edc0ed86bfb9d6acac7eeb60728de147006`
-**Video (30–60 s):** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence/live-20261111T181006Z/highlight.mp4
+**GitHub repository:** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation · **Submitted version (commit):** `809011adb6ffd52e178ac4f5abcc9626eb6a1062`
+**Video (30–60 s):** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/live-20261111T181006Z/highlight.mp4
 
 ## 1. What was completed
 
@@ -54,15 +54,15 @@ credentials needed or stored) are in the repository.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Backend tests | **72 passed** | [verification §4](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md#4-automated-tests) |
+| Backend tests | **72 passed** | [verification §4](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#4-automated-tests) |
 | Frontend tests | **17 passed** | same |
-| Browser SmokeTest (one command; screen compared with SQLite read by a separate process) | **10/10** on the submitted code; one earlier run failed 8/10 and was fixed (kept) | [docs/evidence/smoke](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence/smoke) |
-| Clean environment (new venv, pinned install, `npm ci`, init, start, tests, SmokeTest) | passed | [verification §8](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md#8-fresh-environment) |
-| GitHub Actions on the submitted commit (clean Ubuntu runner: backend tests, frontend tests and build, SmokeTest in Chromium) | **success** (3/3 jobs) | [run 43076353387](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/actions/runs/43076353387) |
-| Course examples (prompts 3, 4, 6, 7, 7A; Activity 1) | all match | [verification §3](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md#3-course-prompts-0109) |
-| Real Yahoo payloads (units, repeats, same-second updates, overnight/crypto volume, no futures) | documented | [verification §2](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md#2-yahoo-payload-inspection-course-prompt-5) |
-| Live path with feed unavailability, replay, restart (overnight NVDA) | 14/14 checks | [overnight dry run](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence/overnight-dryrun-20261111T072857Z) |
-| Live path during the regular session (AAPL, with volume): live update → candle → SQLite row → induced outage → unavailable → replay → restart | **14/14 checks** (fifth run; the four earlier runs and what each revealed are kept) | [run folder](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence/live-20261111T181006Z) · [verification §7](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md#7-live-evidence--us-regular-session-aapl) |
+| Browser SmokeTest (one command; screen compared with SQLite read by a separate process) | **10/10** on the submitted code; one earlier run failed 8/10 and was fixed (kept) | [docs/evidence/smoke](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/smoke) |
+| Clean environment (new venv, pinned install, `npm ci`, init, start, tests, SmokeTest) | passed | [verification §8](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#8-fresh-environment) |
+| GitHub Actions on the submitted commit (clean Ubuntu runner: backend tests, frontend tests and build, SmokeTest in Chromium) | **success** (3/3 jobs); one earlier run failed on a timing-dependent test, fixed in this commit | [run 43080119305](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/actions/runs/43080119305) |
+| Course examples (prompts 3, 4, 6, 7, 7A; Activity 1) | all match | [verification §3](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#3-course-prompts-0109) |
+| Real Yahoo payloads (units, repeats, same-second updates, overnight/crypto volume, no futures) | documented | [verification §2](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#2-yahoo-payload-inspection-course-prompt-5) |
+| Live path with feed unavailability, replay, restart (overnight NVDA) | 14/14 checks | [overnight dry run](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/overnight-dryrun-20261111T072857Z) |
+| Live path during the regular session (AAPL, with volume): live update → candle → SQLite row → induced outage → unavailable → replay → restart | **14/14 checks** (fifth run; the four earlier runs and what each revealed are kept) | [run folder](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/live-20261111T181006Z) · [verification §7](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#7-live-evidence--us-regular-session-aapl) |
 
 ## 4. One failure and what changed
 
@@ -81,8 +81,10 @@ WHERE closed_at_us IS NULL
 
 Verified by a test and by a restart that reconciled three such rows. The regular-session capture itself took five
 runs: each earlier run exposed a problem (a selected candle off screen, a script output crash, an inspector frozen
-during fast replay, a check that raced the live feed) that was fixed before the next. All runs are kept, and the
-details are in the [evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence-log.md) (E13–E18).
+during fast replay, a check that raced the live feed) that was fixed before the next. One GitHub Actions run also
+failed on a test that assumed fast disk writes; two tests were rewritten to wait for events instead, with no
+application change. All runs are kept, and the details are in the
+[evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence-log.md) (E13–E19).
 
 ## 5. Remaining limitations
 
@@ -94,9 +96,9 @@ details are in the [evidence log](https://github.com/kelvinasiedu-programmer/ist
 
 ## 6. Documents
 
-[README](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/README.md) · [AGENTS.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/AGENTS.md) ·
-[Design notes: data flow, schema, contracts](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/design-pipeline.md) ·
-[SQLite schema](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/backend/app/storage/schema.sql) ·
-[Verification record](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/verification.md) ·
-[Evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence-log.md) · [AI-USE.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/f3a91edc0ed86bfb9d6acac7eeb60728de147006/AI-USE.md) ·
-[Evidence files](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/f3a91edc0ed86bfb9d6acac7eeb60728de147006/docs/evidence)
+[README](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/README.md) · [AGENTS.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/AGENTS.md) ·
+[Design notes: data flow, schema, contracts](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/design-pipeline.md) ·
+[SQLite schema](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/backend/app/storage/schema.sql) ·
+[Verification record](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md) ·
+[Evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence-log.md) · [AI-USE.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/AI-USE.md) ·
+[Evidence files](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence)

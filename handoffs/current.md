@@ -13,9 +13,10 @@ Written 2026-11-11 by Claude Code (Claude Opus 5.5). Update this file at the end
   captioned) and `evidence.json`; four earlier runs kept with what each revealed (`docs/verification.md` §7,
   evidence log E13–E18).
 - GitHub: private repository https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation (first
-  commit `97f8f08`). **Submitted commit: `f3a91edc0ed86bfb9d6acac7eeb60728de147006`** (code, evidence, video);
-  `report.md` was finalized with `scripts/finalize_report.py` and committed after it, linking everything at
-  `f3a91ed`.
+  commit `97f8f08`). **Submitted commit: `809011adb6ffd52e178ac4f5abcc9626eb6a1062`** (code, evidence, video,
+  completed AI-USE.md, test-timing fix); `report.md` links everything at that commit and was committed after it.
+  The live evidence was produced by the code at `f3a91ed`; the application code is identical (only
+  `backend/tests/test_collector.py` changed since, E19).
 - Nothing submitted to Canvas.
 
 ## Open items for the student

@@ -1,0 +1,239 @@
+INFO:     Started server process [10060]
+INFO:     Waiting for application startup.
+2026-11-11 12:55:41,461 INFO lmw: database ready: {'path': 'C:\\Users\\Admin\\.local\\share\\live-market-workstation\\evidence-2026-11-11c.sqlite3', 'schema_version': 1, 'created': True, 'counts': {'recordings': 0, 'connections': 0, 'observations': 0, 'feed_events': 0}}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:63869 (Press CTRL+C to quit)
+2026-11-11 12:55:42,274 INFO yfinance: Connected to WebSocket.
+2026-11-11 12:55:42,274 INFO yfinance: Subscribed to symbols: ['AAPL', 'MSFT', 'NVDA', 'SPY', 'BTC-USD']
+INFO:     127.0.0.1:63870 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63884 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63884 - "GET /assets/index-CLLvXkFF.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63887 - "GET /assets/index-Dgvp5mVm.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63887 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63884 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63891 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63887 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63887 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63884 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63894 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63966 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63973 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63977 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64003 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64006 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64013 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64018 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64023 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64025 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64028 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64031 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64039 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64109 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64117 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64122 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64125 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64128 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64130 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64136 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64139 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64102 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64105 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64108 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64110 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64113 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64116 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64119 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64123 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64124 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:64124 - "GET /assets/index-CLLvXkFF.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:64125 - "GET /assets/index-Dgvp5mVm.css HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:64124 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64125 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64126 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64124 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64125 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64127 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64132 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64137 - "GET /api/observations/323 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64138 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64132 - "GET /api/observations/323 HTTP/1.1" 200 OK
+2026-11-11 12:58:22,229 INFO yfinance: WebSocket connection closed.
+INFO:     127.0.0.1:64132 - "POST /api/admin/outage HTTP/1.1" 200 OK
+2026-11-11 12:58:22,229 INFO yfinance: WebSocket connection closed.
+2026-11-11 12:58:25,410 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+2026-11-11 12:58:28,622 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+2026-11-11 12:58:32,428 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+2026-11-11 12:58:37,791 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+2026-11-11 12:58:48,215 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+INFO:     127.0.0.1:64161 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&limit=5000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64162 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=0&clock_us=1794419700000000 HTTP/1.1" 404 Not Found
+2026-11-11 12:59:05,952 ERROR yfinance: Failed to connect to WebSocket: [WinError 1225] The remote computer refused the network connection
+Traceback (most recent call last):
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\yfinance\live.py", line 63, in _connect
+    self._ws = await async_connect(self.url)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 524, in connect
+    connection = await self.open_tcp_connection()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\.venvs\live-market-workstation\Lib\site-packages\websockets\asyncio\client.py", line 445, in open_tcp_connection
+    _, connection = await loop.create_connection(factory, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1132, in create_connection
+    raise exceptions[0]
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1107, in create_connection
+    sock = await self._connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1010, in _connect_sock
+    await self.sock_connect(sock, address)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 729, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 803, in _poll
+    value = callback(transferred, key, ov)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 599, in finish_connect
+    ov.getresult()
+ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+INFO:     127.0.0.1:64172 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=656&clock_us=1794419908000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64172 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64172 - "POST /api/admin/outage HTTP/1.1" 200 OK
+2026-11-11 12:59:21,722 INFO yfinance: Connected to WebSocket.
+2026-11-11 12:59:21,722 INFO yfinance: Subscribed to symbols: ['AAPL', 'MSFT', 'NVDA', 'SPY', 'BTC-USD']
+INFO:     127.0.0.1:64176 - "GET /api/feed/events?limit=40 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+2026-11-11 12:59:26,087 INFO yfinance: WebSocket connection closed.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [10060]

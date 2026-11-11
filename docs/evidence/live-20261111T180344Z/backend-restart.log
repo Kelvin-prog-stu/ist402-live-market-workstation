@@ -1,0 +1,58 @@
+INFO:     Started server process [33348]
+INFO:     Waiting for application startup.
+2026-11-11 13:07:24,002 INFO lmw: database ready: {'path': 'C:\\Users\\Admin\\.local\\share\\live-market-workstation\\evidence-2026-11-11d.sqlite3', 'schema_version': 1, 'created': False, 'counts': {'recordings': 1, 'connections': 8, 'observations': 658, 'feed_events': 31}}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:64793 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49914 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49918 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:49919 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49924 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49925 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=5000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49919 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=0&clock_us=1794420180000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=35&clock_us=1794420235000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=75&clock_us=1794420244000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=98&clock_us=1794420250000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=126&clock_us=1794420256000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=162&clock_us=1794420265000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=188&clock_us=1794420271000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=210&clock_us=1794420277000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=246&clock_us=1794420286000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=269&clock_us=1794420292000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=296&clock_us=1794420298000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=332&clock_us=1794420307000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=370&clock_us=1794420316000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=407&clock_us=1794420325000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=446&clock_us=1794420334000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=484&clock_us=1794420343000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=519&clock_us=1794420352000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=557&clock_us=1794420361000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=593&clock_us=1794420370000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=632&clock_us=1794420379000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=635&clock_us=1794420388000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49928 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=0&clock_us=1794420180000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=35&clock_us=1794420235000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=75&clock_us=1794420244000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=98&clock_us=1794420250000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=126&clock_us=1794420256000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=162&clock_us=1794420265000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=188&clock_us=1794420271000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=210&clock_us=1794420277000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=246&clock_us=1794420286000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=269&clock_us=1794420292000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=296&clock_us=1794420298000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=332&clock_us=1794420307000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=370&clock_us=1794420316000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=407&clock_us=1794420325000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=446&clock_us=1794420334000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=484&clock_us=1794420343000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=519&clock_us=1794420352000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=557&clock_us=1794420361000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=593&clock_us=1794420370000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=632&clock_us=1794420379000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=replay&cursor=635&clock_us=1794420388000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49943 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794420240000&mode=live HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [33348]

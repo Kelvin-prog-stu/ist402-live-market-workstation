@@ -1,0 +1,21 @@
+INFO:     Started server process [15608]
+INFO:     Waiting for application startup.
+2026-11-11 12:59:26,712 INFO lmw: database ready: {'path': 'C:\\Users\\Admin\\.local\\share\\live-market-workstation\\evidence-2026-11-11c.sqlite3', 'schema_version': 1, 'created': False, 'counts': {'recordings': 1, 'connections': 8, 'observations': 675, 'feed_events': 31}}
+2026-11-11 12:59:26,719 WARNING lmw: reconciled rows left open by a previous process: {'connections_closed': 1, 'recordings_ended': 0}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:63869 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64177 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64182 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64183 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64185 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64186 - "GET /api/history?source=recorded&symbol=AAPL&policy=regular&include_meta=true&limit=5000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64183 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=0&clock_us=1794419700000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:59556 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=656&clock_us=1794419908000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59556 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=0&clock_us=1794419700000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57924 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=replay&cursor=656&clock_us=1794419908000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57924 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794419760000&mode=live HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [15608]

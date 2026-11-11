@@ -5,7 +5,7 @@
       <label class="field inline">
         <span class="field-label">Recording</span>
         <select v-model="recId" aria-label="Recording" @focus="loadRecordings">
-          <option v-if="loadingRecs" :value="null">loading recordings…</option>
+          <option v-if="loadingRecs && !choices.length" :value="null">loading recordings…</option>
           <option v-else-if="loadError" :value="null">recordings unavailable ({{ loadError }})</option>
           <option v-else-if="!choices.length" :value="null">no recordings for {{ symbol }}</option>
           <option v-for="r in choices" :key="r.recording_id" :value="r.recording_id">
@@ -106,22 +106,35 @@ async function loadRecordings() {
   }
 }
 
-function preset(minutes) {
+// A live recording keeps growing, so a preset re-reads the recordings first; otherwise "Last 5 min"
+// would end where the list stood when the page loaded.
+async function preset(minutes) {
+  await loadRecordings()
+  applyPreset(minutes)
+}
+
+function applyPreset(minutes) {
   const c = current.value
   if (!c) return
   toMs.value = c.last
   fromMs.value = minutes == null ? c.first : Math.max(c.first, c.last - minutes * 60_000)
 }
 
-watch(current, (c) => {
-  if (c) preset(15)
+// Keyed on the id: `current` is a new object after every reload, and re-applying the default
+// range on each reload would discard the user's own range.
+watch(() => current.value?.recording_id, (id) => {
+  if (id != null) applyPreset(15)
 })
 watch(() => props.symbol, () => {
   recId.value = null
   loadRecordings()
 })
 
-function start() {
+async function start() {
+  // An end handle left at the right edge means "up to the latest arrival": extend it to now.
+  const atEnd = current.value != null && toMs.value >= current.value.last
+  await loadRecordings()
+  if (atEnd && current.value) toMs.value = current.value.last
   emit('start', { from_us: Math.round(fromMs.value * 1000), to_us: Math.round(toMs.value * 1000) + 1_000_000, speed: 1, autoplay: true })
 }
 

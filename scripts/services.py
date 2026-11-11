@@ -20,6 +20,14 @@ FRONTEND = ROOT / "frontend"
 PYTHON = sys.executable
 
 
+def utf8_output() -> None:
+    """Write stdout/stderr as UTF-8. Dashboard text contains characters such as "●" that the Windows code page
+    (cp1252) cannot encode when output goes to a file or pipe; without this a capture stops midway."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

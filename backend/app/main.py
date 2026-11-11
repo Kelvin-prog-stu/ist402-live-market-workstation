@@ -28,6 +28,18 @@ from .timeutil import now_us
 log = logging.getLogger("lmw")
 
 
+class DashboardFiles(StaticFiles):
+    """The built dashboard. Pages are revalidated on every load so a rebuilt dashboard is picked up
+    (without a Cache-Control header, browsers may reuse a stale index.html that points at the old
+    bundle); the content-hashed files under assets/ stay cacheable."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.media_type == "text/html":
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(settings: Settings | None = None, *, stream_factory=None, normalizer=None, provider: str = "yahoo",
                client_library: str | None = None, provenance: str = "live_stream") -> FastAPI:
     settings = settings or load_settings()
@@ -91,7 +103,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
     app.add_api_websocket_route("/ws", ws_endpoint)
     dist = PROJECT_DIR / "frontend" / "dist"
     if dist.is_dir():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+        app.mount("/", DashboardFiles(directory=dist, html=True), name="frontend")
     return app
 
 

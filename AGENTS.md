@@ -51,7 +51,7 @@ report.md, AI-USE.md      Canvas report (the only file uploaded) and the tool/mo
 
 | Check | Command |
 | --- | --- |
-| Backend tests (68) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
+| Backend tests (72) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
 | Frontend tests | `cd frontend && npm test` |
 | Frontend build | `cd frontend && npm run build` |
 | SmokeTest | `<venv>\Scripts\python.exe scripts\smoke_test.py` |

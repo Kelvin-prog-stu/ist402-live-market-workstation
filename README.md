@@ -50,6 +50,7 @@ live_market_workstation/
 │  ├─ design-pipeline.md   data flow, schema, contracts, rules
 │  ├─ verification.md      checks with expected and observed results
 │  ├─ evidence-log.md      curated evidence log (changes, prompts, files, observations, decisions)
+│  ├─ presentation-notes.md  two-minute walk-through and expected questions
 │  └─ evidence/            smoke-test runs, live capture (screenshots, video, evidence.json)
 ├─ prompts/           course prompts 01–14 and the Part 4.1 master prompt (00)
 ├─ handoffs/          create-handoff.md, current.md
@@ -145,9 +146,10 @@ Copy `.env.example` to `.env` only to change defaults. **No credentials are need
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 68 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+cd backend;  PY -m pytest            # 72 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
                                       # feed status, hub snapshots, collector failures, replay parity, API/WS, restart
-cd frontend; npm test                 # 9 tests: stale-subscription handling, snapshot/cursor rules, time formatting
+cd frontend; npm test                 # 17 tests: stale-subscription handling, snapshot/cursor rules, time formatting,
+                                      # keeping a selected candle on screen, inspector refresh during fast replay
 PY scripts\smoke_test.py              # SmokeTest: real browser + disposable synthetic DB, compares screen with SQLite
 PY scripts\capture_evidence.py --symbol AAPL   # live evidence (US regular session), see docs/verification.md
 PY scripts\make_video.py docs\evidence\live-<stamp>   # 30-60 s captioned highlight + .srt from that capture
@@ -172,7 +174,7 @@ Independent SQLite checks (from `backend/`): `PY -m app.cli show-obs 123`, `PY -
 | Browser link *Reconnecting* | FastAPI is not running or restarted; the page reconnects and re-subscribes by itself. |
 | `address already in use` | Another process holds port 8000/5173; stop it or choose another `--port`. |
 | Futures (ES=F, NQ=F, MNQ=F) | Yahoo's stream sent no futures frames in our probes; they are not in the watchlist. |
-| SQLite on OneDrive | The default database is `runtime/` inside the project. On the development machine the project sits in OneDrive, so long recordings use a non-synced path instead: `LMW_DB_PATH=C:\Users\Admin\AppData\Local\LiveMarketWorkstation\market.sqlite3` (the live evidence used this). |
+| SQLite on OneDrive | The default database is `runtime/` inside the project. On the development machine the project sits in OneDrive, so recordings use a non-synced folder instead: `LMW_DB_PATH=C:/Users/Admin/.local/share/live-market-workstation/market.sqlite3` in `.env` (the live evidence used separate files in the same folder). Avoid `AppData` when the backend is started from a packaged (MSIX) app such as the Claude desktop app: Windows redirects those writes to the app's private storage. |
 | Evidence video missing | Playwright needs an ffmpeg; `capture_evidence.py` reuses an installed ffmpeg, otherwise it saves screenshots only. |
 
 ## Attribution and data use

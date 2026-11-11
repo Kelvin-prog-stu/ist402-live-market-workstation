@@ -39,6 +39,8 @@ vite 8.3.7, lightweight-charts 5.2.1, vitest 5.0.5, @vitejs/plugin-vue 6.0.10 �
 | 06:23 | 90 s, futures + indices + ETFs | QQQ 10, SPY 1; **0** for ES=F, NQ=F, MNQ=F, MES=F, YM=F, RTY=F, CL=F, GC=F, ZN=F, 6E=F, ^GSPC, ^NDX, ^VIX |
 | 09:05–09:08 (04:05 ET) | 180 s probe: AAPL, MSFT, NVDA, SPY, QQQ, TSLA, ES=F, NQ=F, MNQ=F | connection opened, **0 frames** |
 | 07:44–11:21 (02:44–06:21 ET) | Continuous recording by the development backend (5 symbols) | overnight equity frames (`market_hours=4`) until 04:00 ET; **no equity frames 04:00–05:20 ET** (BTC-USD every ~5 s throughout); from 05:20 ET equities resumed with `market_hours` **and** `day_volume` absent |
+| 17:37 (12:37 ET) | Regular session rows in the workstation database | `market_hours=regular`; `day_volume` present and rising (AAPL 14,869,775 → 14,871,739 within 5 s); receipt lag 0.6–2.0 s; same-second updates with different totals (#52, #55) |
+| 17:41 (12:41 ET) | **What does `day_volume` count?** Stream running total before 17:37Z vs Yahoo quote `fast_info.lastVolume` vs Yahoo 1-minute history summed over the session | stream ≈ quote: AAPL 14,869,398 vs 14,901,901 (quote read a few minutes later), MSFT 14,100,886 vs 14,141,936, NVDA 169,597,352 vs 170,203,101, SPY 13,871,385 vs 13,997,656. Yahoo 1-minute history sums were 2.2–5.3× larger (AAPL 62,027,831). Independent check: CNBC quote page showed AAPL volume **14,378,790 as of 12:39 PM ET** (10-day average 56.26M) |
 | ≥ 14:30 (09:30 ET) | Regular session | see §7 |
 
 Findings (frames in `backend/tests/fixtures/yahoo_frames_captured_2026-11-11.json`):
@@ -82,9 +84,9 @@ Findings (frames in `backend/tests/fixtures/yahoo_frames_captured_2026-11-11.jso
 
 | Suite | Command | Observed (latest run) |
 | --- | --- | --- |
-| Backend | `cd backend; PY -m pytest` | **71 passed** (06:28 ET, frozen code digest `9e2538f9…`); five consecutive full runs were stable earlier (68 tests at that time) |
-| Frontend | `cd frontend; npm test` | **9 passed** (protocol.test.js 7, format.test.js 2) |
-| Build | `cd frontend; npm run build` | success, 31 modules, JS 300 kB (101 kB gzip) |
+| Backend | `cd backend; PY -m pytest` | **72 passed** in 4.8 s (13:11 ET, final code digest `6f4ca423…`); 71 passed at 06:28 ET on the earlier digest `9e2538f9…`; five consecutive full runs were stable earlier (68 tests at that time) |
+| Frontend | `cd frontend; npm test` | **17 passed** (13:11 ET, same digest; protocol.test.js 7, format.test.js 2, chart.test.js 4, refresher.test.js 4) |
+| Build | `cd frontend; npm run build` | success, JS 304 kB (103 kB gzip) |
 
 Backend coverage by file: `test_candles.py` (course example, ordering, repeats, invalid/out-of-session, insertion
 order), `test_volume.py` (late arrival moves volume 9→15 and 10→4, provider correction, missing baseline, missing
@@ -97,7 +99,10 @@ without a message, sub-id switch, coverage meta, resync on overflow, independent
 (commit before chart, upstream failure with browser connected, induced outage, database write failure with ordered
 backlog flush), `test_replay.py` (parity at every cursor, late row visible only at its arrival, correction timing,
 step/seek, pre-roll baseline, read-only, empty range, replayed status), `test_api.py` (HTTP, inspector at a past
-cursor, WebSocket snapshot/replay/stale subs, origin check, restart + `rebuild-check`).
+cursor, WebSocket snapshot/replay/stale subs, origin check, restart + `rebuild-check`, dashboard page served with
+`Cache-Control: no-cache`). Frontend: `protocol.test.js` (stale subscription ids, snapshot/cursor rules, clock
+offset), `format.test.js` (New York time across the DST change, age formatting), `chart.test.js` (scrolling a
+selected candle into view), `refresher.test.js` (inspector refresh keeps up with a fast replay).
 
 ## 5. SmokeTest (one command, real browser, disposable synthetic database)
 
@@ -108,7 +113,11 @@ cursor, WebSocket snapshot/replay/stale subs, origin check, restart + `rebuild-c
 | 20261111T072311Z | **8 passed, 2 failed** | CSV 09:31 check showed 104.00/1,500: ←/→ did not move from a pinned CSV candle (selection tracked only for inspector candles). Fixed in `App.vue` `moveSelection` |
 | 20261111T072335Z | 10 passed | after the fix |
 | 20261111T073414Z | 10 passed | after graceful-stop, reconciliation and inspector changes |
-| 20261111T112803Z | 10 passed | frozen code used for the live capture (digest `9e2538f9…`, watchlist, gap markers, normalizer `yahoo-norm-2`) |
+| 20261111T112803Z | 10 passed | frozen code used for the first live capture (digest `9e2538f9…`, watchlist, gap markers, normalizer `yahoo-norm-2`) |
+| 20261111T175053Z | 10 passed | after the chart bar-width cap, scroll-selection-into-view and replay-preset fixes (digest `67e65207…`) |
+| 20261111T175541Z | 10 passed | digest `d02376e0…` (adds UTF-8 script output; code of the third live capture) |
+| 20261111T180345Z | 10 passed | digest `f882d374…` (adds the throttled inspector refresh; code of the fourth live capture) |
+| 20261111T181007Z | 10 passed | final code (digest `6f4ca423…`, corrected "no rows added" check in the capture script); same code as the submitted live capture (§7) |
 
 Checks: header upstream state; CSV close 101/volume 850; inspector high 104.50 and volume 15 after the late row;
 late row #7 listed and tagged; SQLite recomputation (separate process) = screen; evidence dialog = `show-obs 7`;
@@ -128,9 +137,50 @@ replay label and clock; return to live.
 
 ## 7. Live evidence — US regular session (AAPL)
 
-PENDING. Planned command after 09:30 ET: `PY scripts\capture_evidence.py --symbol AAPL` (default database
-`runtime/market.sqlite3`). Results, observation IDs, queries and the code revision will be recorded here from
-`docs/evidence/live-<stamp>/evidence.json`.
+Commands (project root, during the regular session; a new database file per run, so each run starts a fresh
+recording):
+
+```
+PY scripts\capture_evidence.py --symbol AAPL --warmup-s 900 --db C:/Users/Admin/.local/share/live-market-workstation/evidence-2026-11-11e.sqlite3
+PY scripts\make_video.py docs\evidence\live-20261111T181006Z
+```
+
+The script starts its own FastAPI backend (real Yahoo stream; AAPL, MSFT, NVDA, SPY, BTC-USD) on a free port and a
+recorded Edge window (1440×900), waits until two AAPL minutes are complete, then runs the sequence below. Every
+SQLite comparison runs the backend CLI in a separate process (`python -m app.cli --db <file> …`). Each run folder
+holds `evidence.json` (every check with expected and observed values), screenshots, backend logs and
+`source-manifest.json` (per-file digest of the code that ran).
+
+| Run (2026-11-11) | Code digest | Result | Outcome |
+| --- | --- | --- | --- |
+| `live-20261111T173731Z`, 12:37–12:42 ET | `9e2538f9…` (= commit `97f8f08`) | 14 passed, 0 failed | inspected candle not on the chart in steps 2–6 (§9, E13) → fixed |
+| `live-20261111T175118Z`, 12:51–12:54 ET | `67e65207…` | stopped after step 1 (1 passed) | the script's own output could not be encoded (§9, E16) → fixed |
+| `live-20261111T175540Z`, 12:55–13:00 ET | `d02376e0…` | 14 passed, 0 failed | inspector frozen during the 10× replay, seen only in the video (§9, E17) → fixed |
+| `live-20261111T180344Z`, 13:03–13:08 ET | `f882d374…` | 13 passed, 1 failed | the "no rows added" check raced the live feed and ran before the replays (§9, E18) → fixed; its video confirmed the E17 fix |
+| **`live-20261111T181006Z`**, 13:10–13:15 ET | **`6f4ca423…`** (submitted code) | **14 passed, 0 failed** | submitted run (below) |
+
+Superseded runs keep their screenshots, `evidence.json`, logs and manifest in Git; their screen recordings stay on
+the development computer (git-ignored `video/` folders).
+
+**Submitted run `live-20261111T181006Z`** (18:10:06–18:15:23 UTC; database
+`C:\Users\Admin\.local\share\live-market-workstation\evidence-2026-11-11e.sqlite3`, not committed; recording #1,
+yfinance 1.8.0, websockets 17.4, normalizer `yahoo-norm-2`, aggregation `agg-1`).
+
+| Step | Action | Expected | Observed |
+| --- | --- | --- | --- |
+| 1 Live update | Watch the forming AAPL minute | values change on screen; upstream Receiving | 13:13 candle volume 4,970 → 5,003 (derived); last price 354.76 (source 13:13:03 ET, obs #735); *Upstream Receiving*, *Browser link Connected*, *Recording* commit 3 ms ✔ (`01a`, `01b`) |
+| 2 Select a candle | Chart focused: End, ←, ← | inspector lists the observations behind the candle; its close row is one of them | 13:11–13:12 ET candle, complete: O 354.81 (#217) H 354.87 (#296) L 354.76 (#273) C 354.84 (#462), V **27,557** derived = 16,034,797 (#462, 13:11:58) − 16,007,240 (#215, 13:10:55); 58 eligible, 0 excluded, 350 shares reported across the boundary flagged; coverage connected 100 %; pinned marker on the chart ✔ (`02`) |
+| 3 SQLite row | Open #462 in the evidence dialog; `app.cli show-obs 462` in a separate process; `app.cli candle AAPL 2026-11-11T18:11:00.000Z --policy regular` | dialog = stored row; recomputation = inspector | dialog = CLI row: source 1794420718000 ms (18:11:58Z), receipt 1794420719421589 µs (lag 1,421 ms), price 354.84, `cumulative_volume` 16034797, `regular`, `original`, `same_time_distinct` 1 ✔; recomputed (354.84, 27557) ✔ (`03`, `obs-462-*.json`) |
+| 4 Induced outage | *Diagnostics & tests → Induce upstream outage* at 18:13:22.834Z | Reconnecting, then Unavailable after 30 s | *Upstream Reconnecting INDUCED TEST* (`04`) |
+| 5 Unavailable | wait | Unavailable; browser link stays connected; last chart kept | *Upstream Unavailable INDUCED TEST*, *Browser link Connected* (heartbeat 0.8 s), recording ok; last price 354.78 (13:13:21 ET, obs #804), 4 candles still drawn ✔ (`05`) |
+| 6 Replay while unavailable | *Replay this interval*, 10× | replayed candle = live candle; live collector still unavailable | clock 13:13:30.000 ET, 186/186 arrivals, cursor 804; (354.84, 27,557) = live ✔; *Live collector (independent): Unavailable* ✔; mid-replay frames show the candle forming in the inspector (`06`, video) |
+| 6b Recovery | *End induced upstream outage* | gap recorded | `gap_detected` 18:13:22.853Z → 18:14:20.909Z, 58.1 s (connection 8) ✔ (`07`) |
+| 7 Restart | live backend stopped (CTRL+BREAK); restarted on the same file with `LMW_LIVE=0`; `/api/history?source=recorded`; two replays; `app.cli sql "SELECT COUNT(*) AS n, MAX(obs_id) AS max_obs_id FROM observations"` before and after | recording listed; history = SQLite; replays identical and equal to SQLite; no rows written | recording #1 18:10:07.650Z–18:14:25.039Z; history (354.84, 27557) ✔; replays (354.84, 27,557) twice ✔; rows 822 / max id 822 before and after ✔ (`08a`, `08b`, `09-…run1/2`) |
+
+Highlight: `PY scripts\make_video.py docs\evidence\live-20261111T181006Z` → `highlight.mp4` (54.7 s, 1280×800,
+H.264, 9 captioned parts, waits sped up and labelled) + `highlight.srt` + `highlight-transcript.txt`; `demo.mp4` is
+the unedited 5-minute recording it was cut from. Reviewed frame by frame (one frame per caption, plus the end of the
+outage part showing *Unavailable*) before use.
 
 ## 8. Fresh environment
 
@@ -147,6 +197,9 @@ caches and evidence to a temporary folder, then set up only with the README comm
 | Start | `uvicorn app.main:app --port 8123` (live) | `/api/health` status ok, mode live, 0 observations; after 5 s upstream `open`; built UI served at `/` |
 | SmokeTest | `python scripts/smoke_test.py` | **10 passed, 0 failed** (report 20261111T073722Z in the copy) |
 
+GitHub Actions (clean Ubuntu runner, Python 3.12, Node 24, Chromium): workflow `tests` on commit `97f8f08`
+(run 43013385512, 2026-11-11 ~06:37 ET) — **backend success, frontend success, smoke success**.
+
 ## 9. Problems found by verification and fixed
 
 | Found by | Problem | Fix |
@@ -162,6 +215,12 @@ caches and evidence to a temporary folder, then set up only with the README comm
 | Tests | Live inspector reported the loaded rows' max id, not the hub cursor | inspector uses the hub cursor at request time |
 | SmokeTest | Keyboard selection on the CSV sample | see §5 |
 | Dry run | Killed process left a connection "open", so replay showed `stale` instead of `unavailable` | graceful CTRL+BREAK stop in scripts; startup `close_dangling` reconciliation (estimated close = last receipt), event `previous_run_reconciled` |
+| First live capture (§7) | Inspected candle (12:38) not on the chart in steps 2–6: the page opened on one bar, the chart zoomed to ~200 px per bar and kept that spacing as bars arrived, so older candles slid off screen; keyboard selection never scrolled | `maxBarSpacing: 48` in `chart.js`; selecting a candle scrolls just enough to show it (`revealShift`, 4 tests); checked in the built-in browser: zoomed in, Home selected 12:36 and the chart scrolled to its marker |
+| Built-in browser | Replay presets used the recordings list from page load, so "Last 5 min" ended at load time (12:47:34 at 12:48:54) | `ReplayBar.vue`: presets and *Start replay* re-read recordings (an end handle at the right edge extends to the latest arrival); default range keyed on the recording id. After the fix: 12:43:53–12:48:53 at 12:48:54 |
+| Built-in browser | After `npm run build` the open page kept the old bundle: `index.html` had no `Cache-Control`, so the browser reused it | `DashboardFiles` in `main.py` sends `Cache-Control: no-cache` for pages; hashed assets stay cacheable (test in `test_api.py`) |
+| Fourth live capture (§7) | Check "replay did not add observations" failed (156 → 157 AAPL rows): it counted before the live backend stopped, and again before the replays ran; row #658 came from the live connection 0.04 s before it closed | `capture_evidence.py` counts all rows and the highest id after the live backend exits and after both replays (E18) |
+| Third live capture (§7), video review | Mid-replay the inspector said "This candle did not exist yet" for a candle already complete on the chart: the 700 ms refresh was a debounce, restarted by every replay update (~100 ms apart at 10×) | throttle in `lib/refresher.js` (4 tests); frames kept as `10-…`/`11-highlight-…-inspector-stale.png`; capture repeated |
+| Second live capture (§7) | Run `live-20261111T175118Z` stopped after step 1 with `UnicodeEncodeError: 'charmap' codec can't encode character '●'`: output redirected to a file used the Windows code page, which has no "●" (the first run happened to have UTF-8 output) | `services.utf8_output()` called by `capture_evidence.py` and `smoke_test.py`; reproduced (exit 1) and fixed (exit 0) with a one-line print to a file; capture repeated |
 
 ## 10. Remaining limitations
 
@@ -169,4 +228,4 @@ caches and evidence to a temporary folder, then set up only with the README comm
   shares flagged); provider delay is not reported by Yahoo.
 - Yahoo provided no futures frames in two probes; the futures path is reserved but not demonstrated.
 - Coverage uses receipt-time connection intervals against source-time candles (approximate at edges).
-- Canvas instructions (rubric, filenames, packaging) could not be read without the student's sign-in.
+- The bar-width cap (48 px) also limits how far a user can zoom in on a candle.

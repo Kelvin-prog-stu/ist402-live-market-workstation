@@ -19,8 +19,9 @@ prompt, and Claude Code for this implementation, say why).
 ## What the AI did and did not do
 
 - Did: implemented the application from the student's prompt and the course prompts 01–09; checked field meanings
-  against real Yahoo frames before relying on them; wrote and ran 71 backend tests, 9 frontend tests and a
-  10-check browser SmokeTest; captured live evidence; documented failures it found and how they were fixed.
+  against real Yahoo frames before relying on them; wrote and ran 72 backend tests, 17 frontend tests and a
+  10-check browser SmokeTest; captured live evidence and cut the captioned video from it; documented failures it
+  found and how they were fixed; created the private GitHub repository and pushed at the student's request.
 - Did not: submit or upload anything to Canvas; commit or push to Git without the student's approval; use
   credentials, paid services or private account data; present synthetic or expected results as observed ones.
 

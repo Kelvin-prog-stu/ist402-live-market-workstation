@@ -3,7 +3,7 @@
 Selected entries for Part 4.1. Each connects the question or intended change, the prompt/instruction excerpt,
 the resulting files, a test or browser observation, the decision, and what remains uncertain. Times are
 2026-11-11. No credentials exist in this project; nothing personal or third-party private is included.
-Commits: none yet at the time of writing (student review first); files are referenced by path.
+Files are referenced by path; the first commit is `97f8f08` and `report.md` names the submitted commit.
 
 ---
 
@@ -118,6 +118,14 @@ self.proc.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIG
 - **Files:** `live/collector.py` (`_events_lock`). **Decision:** serialize event flushing with an `asyncio.Lock`.
   Five consecutive full test runs stable afterwards.
 
+### E10 · Deliverables revised after reading Canvas
+
+- **Instruction:** "upload only report.md … GitHub repository … commit identifying the submitted version … one
+  video lasting 30 seconds to 1 minute" (Assignment 4 overview §6); AI-USE.md and a curated evidence log.
+- **Change:** `report.md` (root) replaces a draft submission report; `AI-USE.md` replaces `docs/ai-use.md`; this log.
+- **Then:** the student chose a private GitHub repository (created and pushed 2026-11-11, first commit `97f8f08`)
+  and will add the instructor as a collaborator; the video is committed with the evidence.
+
 ### E11 · Why did pre-market frames have no session label?
 
 - **Observation:** the overnight recording (02:44–06:21 ET) showed overnight frames (`market_hours=4`) until 04:00 ET,
@@ -130,9 +138,88 @@ self.proc.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIG
   "not sent" and "zero" are indistinguishable, so volume stays unknown until a running total arrives.
 - **Uncertainty:** whether Yahoo's `day_volume` counts only regular-session shares is checked at the open (§7).
 
-### E10 · Deliverables revised after reading Canvas
+### E12 · Which volume is real? Stream total vs Yahoo history
 
-- **Instruction:** "upload only report.md … GitHub repository … commit identifying the submitted version … one
-  video lasting 30 seconds to 1 minute" (Assignment 4 overview §6); AI-USE.md and a curated evidence log.
-- **Change:** `report.md` (root) replaces a draft submission report; `AI-USE.md` replaces `docs/ai-use.md`; this log.
-- **Remaining:** repository creation/push and the video link need the student's decisions.
+- **Question:** does the stream's running `day_volume` measure the same thing as other volume figures?
+- **Observation (12:37–12:41 ET):** the stream total matched Yahoo's quote volume within ~1 % for AAPL, MSFT, NVDA
+  and SPY, but Yahoo's own 1-minute *history* summed to 2.2–5.3× more (AAPL 62.0M vs 14.9M). An independent quote
+  (CNBC: 14,378,790 shares at 12:39 PM ET) agreed with the stream, not with the history bars.
+- **Decision:** keep candle volume derived from the stream's running total; never mix provider history bars into
+  it (provider history stays a separate, labelled source if it is ever shown). Report the comparison in
+  `docs/verification.md` §2.
+- **Uncertainty:** the stream's total differed from the CNBC figure by a few percent (different moment and data
+  source); minute volumes are "shares reported by the stream", not audited exchange totals.
+
+### E13 · First live capture passed, but the inspected candle was not on the chart
+
+- **Observation:** capture `live-20261111T173731Z` (12:37–12:42 ET) passed 14/14 checks, yet screenshots
+  `02-inspector.png`, `05-…` and `06-…` show the inspector for the 12:38 candle while the chart shows only 12:39 and
+  12:40. After the backend restart (`08b-…`) the same candle is visible with its "pinned" marker.
+- **Evidence:** the page opened when one bar existed; `setAll` fitted that bar to ~200 px, and Lightweight Charts
+  keeps the bar spacing as new bars arrive, so older bars slid off the left edge. Keyboard selection (End, ←, ←)
+  never scrolled the chart. Passing checks compared values, not what was visible.
+- **Files:** `frontend/src/lib/chart.js` (`maxBarSpacing: 48`; `select` → `_reveal` → `revealShift`),
+  `frontend/src/lib/chart.test.js` (4 tests).
+- **Verification:** built-in browser at 700 px width, zoomed in so 12:36–12:37 were off screen: Home selected
+  12:36 and the chart scrolled to its marker; 1D view shows one bar at normal width. SmokeTest 10/10 (`175053Z`).
+  The capture was repeated with the fixed code (§7).
+- **Decision:** keep the first capture's screenshots, JSON and logs as evidence of the problem (its screen
+  recording stays on this computer); the submitted capture is named in `docs/verification.md` §7.
+
+### E14 · Replay presets read an old list of recordings
+
+- **Observation (built-in browser):** at 12:48:54 ET, "Last 5 min" produced a range ending 12:47:34, the moment the
+  page loaded; the recording label still showed the old end time and observation count.
+- **Files:** `frontend/src/components/ReplayBar.vue` (presets and *Start replay* reload recordings; the default
+  range is applied when the chosen recording changes, keyed on its id so reloads do not overwrite a user's range).
+- **Verification:** after the fix, "Last 5 min" at 12:48:54 gave 12:43:53–12:48:53 and the label refreshed.
+
+### E15 · Rebuilt dashboard not loaded by an open browser
+
+- **Observation:** after `npm run build`, reloading the page still ran the previous bundle; `fetch('/')` returned the
+  new `index.html`, which the server sent without `Cache-Control`, so the browser had reused its cached copy.
+- **Files:** `backend/app/main.py` (`DashboardFiles`: pages get `Cache-Control: no-cache`; content-hashed assets stay
+  cacheable), `backend/tests/test_api.py::test_dashboard_page_is_revalidated_but_hashed_assets_stay_cacheable`.
+
+### E16 · Second live capture stopped by a character the console could not write
+
+- **Observation:** run `live-20261111T175118Z` passed step 1, then stopped:
+  `UnicodeEncodeError: 'charmap' codec can't encode character '●'` while printing a check whose observed
+  text contained the status dot "●". Its output had been redirected to a log file.
+- **Evidence:** with output redirected, Python on Windows encodes with the code page (cp1252), which has no "●";
+  the first capture's output had been UTF-8. One-line reproduction: `print('● …') > file` → exit 1.
+- **Files:** `scripts/services.py` (`utf8_output`), called by `capture_evidence.py` and `smoke_test.py`.
+- **Verification:** the same one-liner after `utf8_output()` → exit 0, file contains "●"; SmokeTest `175541Z` 10/10
+  with its output piped; capture repeated (§7). The stopped run's JSON, logs and two screenshots are kept.
+
+### E17 · Third live capture passed, but the inspector froze during the fast replay
+
+- **Observation:** capture `live-20261111T175540Z` passed 14/14, but its video (frames saved as
+  `10-highlight-replay-midway-inspector-stale.png` and `11-…`) shows, at replay clock 12:57:04 with 79/156 arrivals
+  released, the 12:56 candle complete on the chart while the inspector still said "This candle did not exist yet at
+  the replay clock". The end-of-replay screenshots were correct, which is why the checks passed.
+- **Evidence:** the inspector refresh was *debounced* (each update restarted a 700 ms timer). At 10× speed a
+  replay update arrives about every 100 ms, so the timer never expired until the replay stopped; the inspector kept
+  the answer it fetched at the start of the range, before the candle existed.
+- **Files:** `frontend/src/lib/refresher.js` (throttle: at most one refresh per 700 ms while updates continue, and
+  one after the last), `frontend/src/lib/refresher.test.js` (4 tests with fake timers; a 10× stream gives 4 refreshes
+  in 3 s where the debounce gave none), `frontend/src/App.vue`.
+- **Verification:** SmokeTest `180345Z` 10/10; capture repeated (§7).
+- **Decision:** checks that compare final values cannot see a stale view in between; the highlight video is now
+  reviewed frame by frame before it is used.
+
+### E18 · Fourth live capture: a check that measured the wrong thing
+
+- **Observation:** capture `live-20261111T180344Z` passed 13/14; "replay did not add observations" expected 156
+  AAPL rows and found 157. Its video confirmed the E17 fix (mid-replay inspector at clock 13:04:58 showed the
+  candle partly built).
+- **Evidence (read-only SQL on the run's database):** all 157 AAPL rows belong to the live recording; row #658 was
+  received by the reconnected live connection at 18:07:23.359Z, 0.27 s after step 6b was logged (18:07:23.087Z)
+  and 0.04 s before that connection closed ("collector stopped", 18:07:23.398Z). The script counted *before*
+  stopping the live backend and counted again right after the restart, *before* either replay ran, so the check
+  raced the live feed and never measured replay.
+- **Files:** `scripts/capture_evidence.py` (`db_rows`: all observation rows and the highest id, counted after the
+  live backend has exited and again after both replays; check renamed "no observations written by the live-off
+  backend or the two replays").
+- **Verification:** on this run's database the new query gives 658 rows, highest id 658, unchanged since the live
+  backend stopped; capture repeated (§7).

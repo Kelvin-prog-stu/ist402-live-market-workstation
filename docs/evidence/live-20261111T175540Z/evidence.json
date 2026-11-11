@@ -1,0 +1,967 @@
+{
+  "steps": [
+    {
+      "step": 1,
+      "title": "live price/candle and volume update",
+      "at_utc": "2026-11-11T17:58:13.396Z",
+      "before": {
+        "header": {
+          "mode": "LIVE",
+          "last_price": "354.76",
+          "last_time": "source 12:58:03.000 ET regularobs #584",
+          "ages": "Source age 2.4 s Received 1.2 s ago Provider delay unknown (lag 1.2 s)",
+          "status": [
+            "\u25cf Upstream Receiving conn #1",
+            "\u25cf Browser link Connected heartbeat 0.7 s",
+            "\u25cf Recording Recording commit 2 ms"
+          ]
+        },
+        "latest": {
+          "open": "354.76",
+          "high": "354.76",
+          "low": "354.75",
+          "close": "354.76",
+          "volume": "1,588",
+          "start": "Nov 11 12:58",
+          "state": "forming",
+          "volume_quality": "derived"
+        }
+      },
+      "after": {
+        "header": {
+          "mode": "LIVE",
+          "last_price": "354.74",
+          "last_time": "source 12:58:04.000 ET regularobs #589",
+          "ages": "Source age 1.4 s Received 0.0 s ago Provider delay unknown (lag 1.4 s)",
+          "status": [
+            "\u25cf Upstream Receiving conn #1",
+            "\u25cf Browser link Connected heartbeat 0.7 s",
+            "\u25cf Recording Recording commit 2 ms"
+          ]
+        },
+        "latest": {
+          "open": "354.76",
+          "high": "354.76",
+          "low": "354.74",
+          "close": "354.74",
+          "volume": "3,489",
+          "start": "Nov 11 12:58",
+          "state": "forming",
+          "volume_quality": "derived"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "title": "selected candle and its contributing observations",
+      "at_utc": "2026-11-11T17:58:17.522Z",
+      "inspector": {
+        "open": "354.70",
+        "high": "354.75",
+        "low": "354.70",
+        "close": "354.71",
+        "volume": "40,877",
+        "members": [
+          74,
+          79,
+          81,
+          86,
+          91,
+          94,
+          99,
+          104,
+          108,
+          112,
+          115,
+          119,
+          125,
+          128,
+          134,
+          140,
+          145,
+          149,
+          150,
+          157,
+          162,
+          166,
+          168,
+          172,
+          176,
+          182,
+          185,
+          188,
+          193,
+          196,
+          203,
+          207,
+          211,
+          215,
+          218,
+          221,
+          230,
+          233,
+          238,
+          241,
+          245,
+          250,
+          253,
+          256,
+          261,
+          266,
+          270,
+          273,
+          278,
+          281,
+          286,
+          290,
+          293,
+          297,
+          302,
+          307,
+          311,
+          314,
+          317,
+          323
+        ],
+        "title": "1m candle 12:56\u201312:57 ET",
+        "asof": "Live view as of cursor 623"
+      },
+      "close_obs_id": 323,
+      "candle_start_utc": "2026-11-11T17:56:00.000Z",
+      "api_candle": {
+        "timestamp": "2026-11-11T17:56:00Z",
+        "open": 354.7,
+        "high": 354.75,
+        "low": 354.7,
+        "close": 354.71,
+        "volume": 40877,
+        "meta": {
+          "time": 1794419760,
+          "start_ms": 1794419760000,
+          "end_ms": 1794419820000,
+          "timeframe": "1m",
+          "complete": true,
+          "state": "complete",
+          "volume_status": "derived",
+          "observation_count": 60,
+          "provenance": "yahoo_stream_aggregated",
+          "aggregation_version": "agg-1",
+          "revision": 2,
+          "late_revision": 0,
+          "flags": [
+            "same_time_distinct"
+          ],
+          "minutes_with_data": 1,
+          "minutes_expected": 1,
+          "connected_ratio": 1.0,
+          "session": {
+            "label": "2026-11-11",
+            "policy": "regular",
+            "verified": true,
+            "note": null
+          },
+          "open_obs_id": 74,
+          "high_obs_id": 108,
+          "low_obs_id": 74,
+          "close_obs_id": 323,
+          "first_source_utc": "2026-11-11T17:56:00.000Z",
+          "last_source_utc": "2026-11-11T17:56:59.000Z",
+          "last_receipt_utc": "2026-11-11T17:57:01.192795Z",
+          "volume_detail": {
+            "volume": 40877,
+            "status": "derived",
+            "reason": null,
+            "baseline_cum": 15472860,
+            "baseline_obs_id": 70,
+            "baseline_time_utc": "2026-11-11T17:55:58.000Z",
+            "end_cum": 15513737,
+            "end_obs_id": 323,
+            "first_cum_in_minute": 15473008,
+            "straddle_shares": 148,
+            "lower_bound": null,
+            "gap_allocated": false,
+            "counter_regression": false
+          }
+        }
+      }
+    },
+    {
+      "step": 3,
+      "title": "SQLite row of the contributing observation",
+      "at_utc": "2026-11-11T17:58:21.956Z",
+      "dialog": {
+        "obs_id": "323",
+        "symbol": "AAPL",
+        "source_time_ms": "1794419819000",
+        "receipt_time_us": "1794419821192795",
+        "price": "354.71",
+        "cumulative_volume": "15513737",
+        "market_hours": "regular",
+        "classification": "original",
+        "duplicate_of": "NULL",
+        "provider_event_id": "NULL"
+      },
+      "cli_row": {
+        "obs_id": "323",
+        "symbol": "AAPL",
+        "source_time_ms": "1794419819000",
+        "receipt_time_us": "1794419821192795",
+        "price": "354.71",
+        "cumulative_volume": "15513737",
+        "market_hours": "regular",
+        "classification": "original",
+        "duplicate_of": "NULL",
+        "provider_event_id": "NULL"
+      },
+      "query": "SELECT * FROM observations WHERE obs_id = 323",
+      "readable": [
+        {
+          "obs_id": 323,
+          "symbol": "AAPL",
+          "price": "354.71",
+          "cumulative_volume": 15513737,
+          "market_hours": "regular",
+          "classification": "original",
+          "duplicate_of": null,
+          "supersedes": null,
+          "revision": 0,
+          "source_time_utc": "2026-11-11T17:56:59.000Z",
+          "receipt_time_utc": "2026-11-11T17:57:01.193Z",
+          "receipt_lag_ms": 2192,
+          "validity": "valid",
+          "invalid_reason": null,
+          "recording_id": 1,
+          "connection_id": 1
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "title": "INDUCED FAILURE TEST: upstream connection interrupted (backend and browser kept running)",
+      "at_utc": "2026-11-11T17:58:55.331Z",
+      "started_at_utc": "2026-11-11T17:58:22.146Z",
+      "control": "Diagnostics & tests > Induce upstream outage"
+    },
+    {
+      "step": 5,
+      "title": "unavailable state with last-known chart retained",
+      "at_utc": "2026-11-11T17:58:55.331Z",
+      "header": {
+        "mode": "LIVE",
+        "last_price": "354.62",
+        "last_time": "source 12:58:20.000 ET regularobs #656",
+        "ages": "Source age 35 s Received 34 s ago Provider delay unknown (lag 1.2 s)",
+        "status": [
+          "\u2715 Upstream Unavailable INDUCED TEST",
+          "\u25cf Browser link Connected heartbeat 1.1 s",
+          "\u25cf Recording Recording commit 3 ms"
+        ]
+      },
+      "candles_available": 4
+    },
+    {
+      "step": 6,
+      "title": "replay of the captured interval while upstream unavailable",
+      "at_utc": "2026-11-11T17:59:21.541Z",
+      "replay_clock": "12:58:30.000 ET \u00b7 Wed, Nov 11, 2026 \u00b7 156/156 arrivals \u00b7 cursor 656 \u00b7 end of range",
+      "replayed_inspector": {
+        "open": "354.70",
+        "high": "354.75",
+        "low": "354.70",
+        "close": "354.71",
+        "volume": "40,877",
+        "members": [
+          74,
+          79,
+          81,
+          86,
+          91,
+          94,
+          99,
+          104,
+          108,
+          112,
+          115,
+          119,
+          125,
+          128,
+          134,
+          140,
+          145,
+          149,
+          150,
+          157,
+          162,
+          166,
+          168,
+          172,
+          176,
+          182,
+          185,
+          188,
+          193,
+          196,
+          203,
+          207,
+          211,
+          215,
+          218,
+          221,
+          230,
+          233,
+          238,
+          241,
+          245,
+          250,
+          253,
+          256,
+          261,
+          266,
+          270,
+          273,
+          278,
+          281,
+          286,
+          290,
+          293,
+          297,
+          302,
+          307,
+          311,
+          314,
+          317,
+          323
+        ],
+        "title": "1m candle 12:56\u201312:57 ET",
+        "asof": "What the app knew at replay clock 12:58:28.000 (cursor 656)"
+      },
+      "live_collector": "Live collector (independent): Unavailable"
+    },
+    {
+      "step": "6b",
+      "title": "upstream recovered after the induced test",
+      "at_utc": "2026-11-11T17:59:25.673Z",
+      "gap_event": {
+        "event_id": 29,
+        "recording_id": 1,
+        "connection_id": 8,
+        "at_us": 1794419961727285,
+        "kind": "gap_detected",
+        "symbol": null,
+        "induced": 0,
+        "detail": {
+          "from_utc": "2026-11-11T17:58:22.231342Z",
+          "note": "no upstream data was received in this interval",
+          "seconds": 59.5,
+          "to_utc": "2026-11-11T17:59:21.722712Z"
+        },
+        "at_utc": "2026-11-11T17:59:21.727285Z"
+      }
+    },
+    {
+      "step": 7,
+      "title": "restart with live feed off; recording retrieved and replayed twice",
+      "at_utc": "2026-11-11T18:00:24.791Z",
+      "recordings": [
+        {
+          "recording_id": 1,
+          "provider": "yahoo",
+          "provenance": "live_stream",
+          "started_at_us": 1794419742053558,
+          "ended_at_us": 1794419966090932,
+          "schema_version": 1,
+          "normalizer_version": "yahoo-norm-2",
+          "aggregation_version": "agg-1",
+          "client_library": "yfinance 1.8.0; websockets 17.4",
+          "note": null,
+          "symbols": [
+            "AAPL",
+            "MSFT",
+            "NVDA",
+            "SPY",
+            "BTC-USD"
+          ],
+          "config": {
+            "symbols": [
+              "AAPL",
+              "MSFT",
+              "NVDA",
+              "SPY",
+              "BTC-USD"
+            ],
+            "thresholds": {
+              "backoff_initial_s": 1.0,
+              "backoff_max_s": 30.0,
+              "quiet_after_s": 15.0,
+              "recording_lag_warn_ms": 1000.0,
+              "stale_after_s": 60.0,
+              "unavailable_after_s": 30.0
+            },
+            "yahoo_url": "wss://streamer.finance.yahoo.com/?version=2"
+          },
+          "per_symbol": [
+            {
+              "symbol": "AAPL",
+              "n": 160,
+              "repeats": 0,
+              "revisions": 0,
+              "invalid": 0,
+              "late": 0,
+              "first_receipt_us": 1794419743312875,
+              "last_receipt_us": 1794419965428887,
+              "first_source_ms": 1794419743000,
+              "last_source_ms": 1794419965000,
+              "with_volume": 160
+            },
+            {
+              "symbol": "BTC-USD",
+              "n": 32,
+              "repeats": 0,
+              "revisions": 0,
+              "invalid": 0,
+              "late": 0,
+              "first_receipt_us": 1794419756981698,
+              "last_receipt_us": 1794419962192595,
+              "first_source_ms": 1794419709000,
+              "last_source_ms": 1794419960000,
+              "with_volume": 32
+            },
+            {
+              "symbol": "MSFT",
+              "n": 163,
+              "repeats": 0,
+              "revisions": 0,
+              "invalid": 0,
+              "late": 0,
+              "first_receipt_us": 1794419743058193,
+              "last_receipt_us": 1794419965205524,
+              "first_source_ms": 1794419742000,
+              "last_source_ms": 1794419964000,
+              "with_volume": 163
+            },
+            {
+              "symbol": "NVDA",
+              "n": 166,
+              "repeats": 0,
+              "revisions": 0,
+              "invalid": 0,
+              "late": 0,
+              "first_receipt_us": 1794419743036862,
+              "last_receipt_us": 1794419965076082,
+              "first_source_ms": 1794419743000,
+              "last_source_ms": 1794419964000,
+              "with_volume": 166
+            },
+            {
+              "symbol": "SPY",
+              "n": 154,
+              "repeats": 0,
+              "revisions": 0,
+              "invalid": 0,
+              "late": 0,
+              "first_receipt_us": 1794419742967266,
+              "last_receipt_us": 1794419966085748,
+              "first_source_ms": 1794419743000,
+              "last_source_ms": 1794419965000,
+              "with_volume": 154
+            }
+          ],
+          "started_at_utc": "2026-11-11T17:55:42.053558Z",
+          "ended_at_utc": "2026-11-11T17:59:26.090932Z"
+        }
+      ],
+      "history_candle": {
+        "timestamp": "2026-11-11T17:56:00Z",
+        "open": 354.7,
+        "high": 354.75,
+        "low": 354.7,
+        "close": 354.71,
+        "volume": 40877,
+        "meta": {
+          "time": 1794419760,
+          "start_ms": 1794419760000,
+          "end_ms": 1794419820000,
+          "complete": true,
+          "volume_status": "derived",
+          "observation_count": 60,
+          "revision": 2,
+          "late_revision": 0,
+          "flags": [
+            "same_time_distinct"
+          ],
+          "minutes_with_data": 1,
+          "minutes_expected": 1,
+          "connected_ratio": 1.0,
+          "provenance": "yahoo_stream_aggregated"
+        }
+      },
+      "sqlite_candle": {
+        "timestamp": "2026-11-11T17:56:00Z",
+        "open": 354.7,
+        "high": 354.75,
+        "low": 354.7,
+        "close": 354.71,
+        "volume": 40877,
+        "meta": {
+          "time": 1794419760,
+          "start_ms": 1794419760000,
+          "end_ms": 1794419820000,
+          "timeframe": "1m",
+          "complete": true,
+          "state": "complete",
+          "volume_status": "derived",
+          "observation_count": 60,
+          "provenance": "yahoo_stream_aggregated",
+          "aggregation_version": "agg-1",
+          "revision": 2,
+          "late_revision": 0,
+          "flags": [
+            "same_time_distinct"
+          ],
+          "minutes_with_data": 1,
+          "minutes_expected": 1,
+          "connected_ratio": null,
+          "session": {
+            "label": "2026-11-11",
+            "policy": "regular",
+            "verified": true,
+            "note": null
+          },
+          "open_obs_id": 74,
+          "high_obs_id": 108,
+          "low_obs_id": 74,
+          "close_obs_id": 323,
+          "first_source_utc": "2026-11-11T17:56:00.000Z",
+          "last_source_utc": "2026-11-11T17:56:59.000Z",
+          "last_receipt_utc": "2026-11-11T17:57:01.192795Z",
+          "volume_detail": {
+            "volume": 40877,
+            "status": "derived",
+            "reason": null,
+            "baseline_cum": 15472860,
+            "baseline_obs_id": 70,
+            "baseline_time_utc": "2026-11-11T17:55:58.000Z",
+            "end_cum": 15513737,
+            "end_obs_id": 323,
+            "first_cum_in_minute": 15473008,
+            "straddle_shares": 148,
+            "lower_bound": null,
+            "gap_allocated": false,
+            "counter_regression": false
+          }
+        }
+      },
+      "replays": [
+        {
+          "inspector": {
+            "open": "354.70",
+            "high": "354.75",
+            "low": "354.70",
+            "close": "354.71",
+            "volume": "40,877",
+            "members": [
+              74,
+              79,
+              81,
+              86,
+              91,
+              94,
+              99,
+              104,
+              108,
+              112,
+              115,
+              119,
+              125,
+              128,
+              134,
+              140,
+              145,
+              149,
+              150,
+              157,
+              162,
+              166,
+              168,
+              172,
+              176,
+              182,
+              185,
+              188,
+              193,
+              196,
+              203,
+              207,
+              211,
+              215,
+              218,
+              221,
+              230,
+              233,
+              238,
+              241,
+              245,
+              250,
+              253,
+              256,
+              261,
+              266,
+              270,
+              273,
+              278,
+              281,
+              286,
+              290,
+              293,
+              297,
+              302,
+              307,
+              311,
+              314,
+              317,
+              323
+            ],
+            "title": "1m candle 12:56\u201312:57 ET",
+            "asof": "What the app knew at replay clock 12:58:28.000 (cursor 656)"
+          },
+          "clock": "12:58:30.000 ET \u00b7 Wed, Nov 11, 2026 \u00b7 156/156 arrivals \u00b7 cursor 656 \u00b7 end of range"
+        },
+        {
+          "inspector": {
+            "open": "354.70",
+            "high": "354.75",
+            "low": "354.70",
+            "close": "354.71",
+            "volume": "40,877",
+            "members": [
+              74,
+              79,
+              81,
+              86,
+              91,
+              94,
+              99,
+              104,
+              108,
+              112,
+              115,
+              119,
+              125,
+              128,
+              134,
+              140,
+              145,
+              149,
+              150,
+              157,
+              162,
+              166,
+              168,
+              172,
+              176,
+              182,
+              185,
+              188,
+              193,
+              196,
+              203,
+              207,
+              211,
+              215,
+              218,
+              221,
+              230,
+              233,
+              238,
+              241,
+              245,
+              250,
+              253,
+              256,
+              261,
+              266,
+              270,
+              273,
+              278,
+              281,
+              286,
+              290,
+              293,
+              297,
+              302,
+              307,
+              311,
+              314,
+              317,
+              323
+            ],
+            "title": "1m candle 12:56\u201312:57 ET",
+            "asof": "What the app knew at replay clock 12:58:28.000 (cursor 656)"
+          },
+          "clock": "12:58:30.000 ET \u00b7 Wed, Nov 11, 2026 \u00b7 156/156 arrivals \u00b7 cursor 656 \u00b7 end of range"
+        }
+      ],
+      "observation_count": {
+        "before_restart": 160,
+        "after_restart": 160
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "upstream receiving while live",
+      "result": "PASS",
+      "expected": "Receiving",
+      "observed": "\u25cf Upstream Receiving conn #1"
+    },
+    {
+      "check": "candle changed on screen",
+      "result": "PASS",
+      "expected": "different values",
+      "observed": {
+        "before": {
+          "open": "354.76",
+          "high": "354.76",
+          "low": "354.75",
+          "close": "354.76",
+          "volume": "1,588",
+          "start": "Nov 11 12:58",
+          "state": "forming",
+          "volume_quality": "derived"
+        },
+        "after": {
+          "open": "354.76",
+          "high": "354.76",
+          "low": "354.74",
+          "close": "354.74",
+          "volume": "3,489",
+          "start": "Nov 11 12:58",
+          "state": "forming",
+          "volume_quality": "derived"
+        }
+      }
+    },
+    {
+      "check": "close observation is a contributing member",
+      "result": "PASS",
+      "expected": "member",
+      "observed": [
+        74,
+        79,
+        81,
+        86,
+        91,
+        94,
+        99,
+        104,
+        108,
+        112,
+        115,
+        119,
+        125,
+        128,
+        134,
+        140,
+        145,
+        149,
+        150,
+        157,
+        162,
+        166,
+        168,
+        172,
+        176,
+        182,
+        185,
+        188,
+        193,
+        196,
+        203,
+        207,
+        211,
+        215,
+        218,
+        221,
+        230,
+        233,
+        238,
+        241,
+        245,
+        250,
+        253,
+        256,
+        261,
+        266,
+        270,
+        273,
+        278,
+        281,
+        286,
+        290,
+        293,
+        297,
+        302,
+        307,
+        311,
+        314,
+        317,
+        323
+      ]
+    },
+    {
+      "check": "dashboard row equals SQLite row read by a separate process",
+      "result": "PASS",
+      "expected": {
+        "obs_id": "323",
+        "symbol": "AAPL",
+        "source_time_ms": "1794419819000",
+        "receipt_time_us": "1794419821192795",
+        "price": "354.71",
+        "cumulative_volume": "15513737",
+        "market_hours": "regular",
+        "classification": "original",
+        "duplicate_of": "NULL",
+        "provider_event_id": "NULL"
+      },
+      "observed": {
+        "obs_id": "323",
+        "symbol": "AAPL",
+        "source_time_ms": "1794419819000",
+        "receipt_time_us": "1794419821192795",
+        "price": "354.71",
+        "cumulative_volume": "15513737",
+        "market_hours": "regular",
+        "classification": "original",
+        "duplicate_of": "NULL",
+        "provider_event_id": "NULL"
+      }
+    },
+    {
+      "check": "candle recomputed from SQLite equals inspector",
+      "result": "PASS",
+      "expected": [
+        354.71,
+        40877
+      ],
+      "observed": [
+        354.71,
+        40877
+      ]
+    },
+    {
+      "check": "upstream unavailable",
+      "result": "PASS",
+      "expected": "Unavailable",
+      "observed": "\u2715 Upstream Unavailable INDUCED TEST"
+    },
+    {
+      "check": "browser link still connected",
+      "result": "PASS",
+      "expected": "Connected",
+      "observed": "\u25cf Browser link Connected heartbeat 1.1 s"
+    },
+    {
+      "check": "replayed candle equals live candle",
+      "result": "PASS",
+      "expected": [
+        "354.71",
+        "40,877"
+      ],
+      "observed": [
+        "354.71",
+        "40,877"
+      ]
+    },
+    {
+      "check": "live collector still unavailable during replay",
+      "result": "PASS",
+      "expected": "Unavailable",
+      "observed": "Live collector (independent): Unavailable"
+    },
+    {
+      "check": "gap recorded after recovery",
+      "result": "PASS",
+      "expected": "gap_detected event",
+      "observed": {
+        "from_utc": "2026-11-11T17:58:22.231342Z",
+        "note": "no upstream data was received in this interval",
+        "seconds": 59.5,
+        "to_utc": "2026-11-11T17:59:21.722712Z"
+      }
+    },
+    {
+      "check": "recording retrieved after restart",
+      "result": "PASS",
+      "expected": [
+        354.71,
+        40877
+      ],
+      "observed": [
+        354.71,
+        40877
+      ]
+    },
+    {
+      "check": "two replays agree",
+      "result": "PASS",
+      "expected": "identical",
+      "observed": [
+        [
+          "354.71",
+          "40,877"
+        ],
+        [
+          "354.71",
+          "40,877"
+        ]
+      ]
+    },
+    {
+      "check": "replay equals SQLite recomputation",
+      "result": "PASS",
+      "expected": [
+        354.71,
+        40877
+      ],
+      "observed": [
+        "354.71",
+        "40,877"
+      ]
+    },
+    {
+      "check": "replay did not add observations",
+      "result": "PASS",
+      "expected": 160,
+      "observed": 160
+    }
+  ],
+  "symbol": "AAPL",
+  "started_at_utc": "2026-11-11T17:55:40.878Z",
+  "db_path": "C:\\Users\\Admin\\.local\\share\\live-market-workstation\\evidence-2026-11-11c.sqlite3",
+  "code_revision": "d02376e032a4485142163bc8c9c22365a6a16f7f1bc938f6d3ce58a9ddb2d0df  (79 files, git HEAD: 97f8f08961479537b480f7a77c1b182951a68ad4)",
+  "provider": "Yahoo Finance stream via yfinance AsyncWebSocket (real observations)",
+  "video_marks": {
+    "live_start": 142.5,
+    "live_updated": 142.6,
+    "select_start": 150.5,
+    "inspector_open": 150.56,
+    "dialog_open": 154.65,
+    "dialog_closed": 158.72,
+    "outage_click": 159.23,
+    "reconnecting": 160.31,
+    "unavailable": 190.37,
+    "replay_start": 192.44,
+    "replay_end": 218.57,
+    "recovered": 219.71,
+    "backend_stopping": 222.94,
+    "backend_restarted": 225.31,
+    "replay2_start": 228.54,
+    "replay2_end": 251.66,
+    "replay3_start": 253.71,
+    "replay3_end": 277.82,
+    "end": 281.9
+  },
+  "finished_at_utc": "2026-11-11T18:00:25.302Z",
+  "passed": 14,
+  "failed": 0
+}

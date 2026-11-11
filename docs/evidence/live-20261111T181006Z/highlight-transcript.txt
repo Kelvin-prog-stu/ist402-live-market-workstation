@@ -1,0 +1,9 @@
+[  0.0-  9.0 s] LIVE: AAPL from the Yahoo Finance stream → FastAPI WebSocket → chart. The header shows the source, source age, time since receipt, and upstream / browser-link / recording status.
+[  9.0- 14.1 s] Select a candle (arrow keys here; a click works too): the inspector lists the observations behind it, with source and receipt times.
+[ 14.1- 18.7 s] One of those observations as stored in SQLite (the same row is read again by a separate command).
+[ 18.7- 27.7 s] INDUCED FAILURE TEST (sped up): the Yahoo connection is cut. Reconnecting → Unavailable, while the browser link stays connected and the last chart stays visible.
+[ 27.7- 35.7 s] Replay of the captured interval while the feed is down: stored arrivals, original order, same candle code (sped up).
+[ 35.7- 39.7 s] Feed restored. The outage is recorded as a gap in the feed events.
+[ 39.7- 43.7 s] Backend restarted with the live feed off: the recording is still in SQLite (sped up).
+[ 43.7- 49.7 s] Replayed again after the restart: the same candle values, matching SQLite (sped up).
+[ 49.7- 54.7 s] Design decision: Yahoo sends a running daily volume total, so minute volume = total at the minute's last update minus the total before it. When that cannot be determined, volume is shown as unknown - never as zero.

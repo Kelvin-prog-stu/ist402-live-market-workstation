@@ -128,6 +128,7 @@ import Watchlist from './components/Watchlist.vue'
 import { getJSON } from './lib/api.js'
 import { ET } from './lib/format.js'
 import { applyCandles, applySnapshot, createView, isCurrent, nextSub, sortedCandles, updateOffset } from './lib/protocol.js'
+import { createRefresher } from './lib/refresher.js'
 import { LiveSocket, socketUrl } from './lib/socket.js'
 
 const TF_MS = { '1m': 60_000, '5m': 300_000, '15m': 900_000, '1h': 3_600_000, '1d': 86_400_000 }
@@ -164,7 +165,7 @@ const inspect = reactive({ data: null, loading: false, error: null })
 
 let socket = null
 let inspectAbort = null
-let inspectTimer = null
+const inspectRefresh = createRefresher(() => fetchInspector(), 700)
 let clockTimer = null
 let lastContext = null
 let pendingSeek = null
@@ -392,7 +393,7 @@ function moveSelection(step) {
 
 function closeInspector() {
   inspectAbort?.abort()
-  clearTimeout(inspectTimer)
+  inspectRefresh.cancel()
   selectedStart.value = null
   selectedCandle.value = null
   inspect.data = null
@@ -400,9 +401,8 @@ function closeInspector() {
   chartPanel.value?.select(null)
 }
 
-function scheduleInspector(delay = 700) {
-  clearTimeout(inspectTimer)
-  inspectTimer = setTimeout(fetchInspector, delay)
+function scheduleInspector(delay) {
+  inspectRefresh.request(delay) // throttled: see lib/refresher.js
 }
 
 async function fetchInspector() {

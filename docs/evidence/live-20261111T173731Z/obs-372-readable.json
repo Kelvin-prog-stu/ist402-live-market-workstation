@@ -1,0 +1,20 @@
+[
+  {
+    "obs_id": 372,
+    "symbol": "AAPL",
+    "price": "354.34",
+    "cumulative_volume": 14913362,
+    "market_hours": "regular",
+    "classification": "original",
+    "duplicate_of": null,
+    "supersedes": null,
+    "revision": 0,
+    "source_time_utc": "2026-11-11T17:38:59.000Z",
+    "receipt_time_utc": "2026-11-11T17:39:01.059Z",
+    "receipt_lag_ms": 2058,
+    "validity": "valid",
+    "invalid_reason": null,
+    "recording_id": 1,
+    "connection_id": 1
+  }
+]

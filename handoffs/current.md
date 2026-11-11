@@ -7,21 +7,25 @@ Written 2026-11-11 by Claude Code (Claude Opus 5.5). Update this file at the end
 
 - Part 4.1 application implemented: Yahoo stream → SQLite → candles → FastAPI WebSocket → Vue dashboard with
   inspector, SQLite evidence and replay; induced-failure tests; docs.
-- Tests: backend 71 passed, frontend 9 passed, SmokeTest 10/10 (`docs/verification.md` §4–§5).
-- Real-data checks done overnight (no volume overnight); regular-session AAPL evidence: see `docs/verification.md` §7.
-- Nothing committed to Git yet (repository initialized, no commits): **student review first** (AGENTS.md).
+- Tests on the submitted code: backend 72 passed, frontend 17 passed, SmokeTest 10/10 (`docs/verification.md`
+  §4–§5).
+- Live regular-session evidence (AAPL): `docs/evidence/live-20261111T181006Z/` with `highlight.mp4` (55 s,
+  captioned) and `evidence.json`; four earlier runs kept with what each revealed (`docs/verification.md` §7,
+  evidence log E13–E18).
+- GitHub: private repository https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation (first
+  commit `97f8f08`). `report.md` names the submitted commit and links the video at that commit.
 - Nothing submitted to Canvas.
 
-## Open questions for the student
+## Open items for the student
 
-1. Canvas (read 2026-11-11 after sign-in): upload **only `report.md`**; it must contain the GitHub repository URL,
-   the submitted commit, and a 30–60 s video link the instructor can open. AI-USE.md and a curated evidence log are
-   part of the expected repository content.
-2. GitHub: create the repository (public, or private with the instructor added) and push after review?
-   Suggested first commit message: "Part 4.1: live market data dashboard".
-3. Video hosting: commit `highlight.mp4` with the evidence and/or upload it to a service the instructor can open.
+1. Add the instructor as a collaborator on the private repository, so the report's links and the video open.
+2. Optional: upload `highlight.mp4` to a video service the instructor can open (for example unlisted YouTube or
+   the university's media site) and replace the **Video** link near the top of `report.md` by hand
+   (`scripts/finalize_report.py` already filled the placeholders and refuses to run twice).
+3. Complete the **[Student]** lines in `AI-USE.md`.
+4. Upload only `report.md` to Canvas.
 
 ## Next task
 
-Fill `docs/verification.md` §7 and `report.md` from the live capture; create/push the GitHub repository (student
-decision), put the repository URL, commit and video link in `report.md`, and upload only `report.md` to Canvas.
+Later course parts (prompts 09a–14: indicators, paper trading, decisions, agents, speech) build on this
+repository; read `AGENTS.md` first.

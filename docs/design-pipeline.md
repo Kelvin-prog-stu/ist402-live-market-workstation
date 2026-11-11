@@ -231,7 +231,11 @@ the chart (Lightweight Charts 5.2.1: candles + volume pane, crosshair OHLCV lege
 panels (feed events, observations, diagnostics with induced-failure controls). Up/down colours follow the course
 convention (close vs. own open, volume bar takes the candle's colour) using the colour-blind-safe teal/clay pair;
 every status also has a glyph and text. Keyboard: chart ←/→/Home/End/L, tabs ←/→, Esc closes the drawer, Space
-plays/pauses replay. Unknown volume is drawn as no bar, never a zero bar.
+plays/pauses replay; a selected candle is scrolled into view (only when it is off screen), and bars are at most
+48 px wide so a view that opens on a few bars keeps older candles visible as new ones arrive. Replay presets
+re-read the recordings, so "Last 5 min" ends at the latest arrival. While updates stream in (live or a 10×
+replay) the inspector refreshes at most every 0.7 s and once after the last change. Unknown volume is drawn as no bar, never a
+zero bar. FastAPI serves the built page with `Cache-Control: no-cache` so a rebuilt dashboard is picked up.
 
 ## 12. Safety
 

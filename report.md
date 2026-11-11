@@ -39,7 +39,9 @@ credentials needed or stored) are in the repository.
    correction path is tested with a synthetic provider that has ids. Rows are never updated.
 3. **Honest volume.** Yahoo's `day_volume` is a running total, so minute volume = last total in the minute − last
    total before it (course example: 1011 − 1000 = 11). Shares reported across a boundary are flagged. No baseline,
-   no field (overnight), crypto's rolling 24 h figure, or a falling total → **unknown, never zero**.
+   no field (overnight/pre-market), crypto's rolling 24 h figure, or a falling total → **unknown, never zero**.
+   Checked live: the stream's total matched Yahoo's quote volume and an independent quote (CNBC, AAPL 14.38M at
+   12:39 ET), while Yahoo's 1-minute history summed 2–5× higher — so provider history is never mixed into these candles.
 4. **Completion ≠ coverage ≠ revision.** Complete = the (live or replay) clock passed the interval end, even with no
    new message. Coverage = minutes with data and connection uptime. Out-of-order rows and corrections are counted
    separately from ordinary transport delay.
@@ -52,14 +54,14 @@ credentials needed or stored) are in the repository.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Backend tests | **71 passed** | [verification §4]({REPO}/blob/{COMMIT}/docs/verification.md#4-automated-tests) |
-| Frontend tests | **9 passed** | same |
-| Browser SmokeTest (one command; screen compared with SQLite read by a separate process) | **10/10**; one earlier run failed 8/10 and was fixed (kept) | [docs/evidence/smoke]({REPO}/tree/{COMMIT}/docs/evidence/smoke) |
+| Backend tests | **72 passed** | [verification §4]({REPO}/blob/{COMMIT}/docs/verification.md#4-automated-tests) |
+| Frontend tests | **17 passed** | same |
+| Browser SmokeTest (one command; screen compared with SQLite read by a separate process) | **10/10** on the submitted code; one earlier run failed 8/10 and was fixed (kept) | [docs/evidence/smoke]({REPO}/tree/{COMMIT}/docs/evidence/smoke) |
 | Clean environment (new venv, pinned install, `npm ci`, init, start, tests, SmokeTest) | passed | [verification §8]({REPO}/blob/{COMMIT}/docs/verification.md#8-fresh-environment) |
 | Course examples (prompts 3, 4, 6, 7, 7A; Activity 1) | all match | [verification §3]({REPO}/blob/{COMMIT}/docs/verification.md#3-course-prompts-0109) |
 | Real Yahoo payloads (units, repeats, same-second updates, overnight/crypto volume, no futures) | documented | [verification §2]({REPO}/blob/{COMMIT}/docs/verification.md#2-yahoo-payload-inspection-course-prompt-5) |
 | Live path with feed unavailability, replay, restart (overnight NVDA) | 14/14 checks | [overnight dry run]({REPO}/tree/{COMMIT}/docs/evidence/overnight-dryrun-20261111T072857Z) |
-| Live path during the regular session (AAPL, with volume) | PENDING | [verification §7]({REPO}/blob/{COMMIT}/docs/verification.md#7-live-evidence--us-regular-session-aapl) |
+| Live path during the regular session (AAPL, with volume): live update → candle → SQLite row → induced outage → unavailable → replay → restart | **14/14 checks** (fifth run; the four earlier runs and what each revealed are kept) | [run folder]({REPO}/tree/{COMMIT}/docs/evidence/live-20261111T181006Z) · [verification §7]({REPO}/blob/{COMMIT}/docs/verification.md#7-live-evidence--us-regular-session-aapl) |
 
 ## 4. One failure and what changed
 
@@ -76,8 +78,10 @@ UPDATE connections SET closed_at_us = COALESCE((SELECT MAX(o.receipt_time_us) FR
 WHERE closed_at_us IS NULL
 ```
 
-Verified by a test and by a restart that reconciled three such rows. More entries (including other failures) are
-in the [evidence log]({REPO}/blob/{COMMIT}/docs/evidence-log.md).
+Verified by a test and by a restart that reconciled three such rows. The regular-session capture itself took five
+runs: each earlier run exposed a problem (a selected candle off screen, a script output crash, an inspector frozen
+during fast replay, a check that raced the live feed) that was fixed before the next. All runs are kept, and the
+details are in the [evidence log]({REPO}/blob/{COMMIT}/docs/evidence-log.md) (E13–E18).
 
 ## 5. Remaining limitations
 

@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from services import BACKEND, ROOT, Backend, cli, ensure_frontend_built, free_port  # noqa: E402
+from services import BACKEND, ROOT, Backend, cli, ensure_frontend_built, free_port, utf8_output  # noqa: E402
 
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(BACKEND / "tests"))
@@ -142,4 +142,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--browser", default="msedge", choices=["msedge", "chrome", "chromium"])
+    utf8_output()
     raise SystemExit(run(ap.parse_args()))

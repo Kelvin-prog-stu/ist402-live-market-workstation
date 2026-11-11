@@ -33,6 +33,15 @@ function gapText(ms) {
   return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m` : `${min}m`
 }
 
+// Bars to scroll so the bar at logical `index` sits at least `margin` bars inside the visible
+// logical range (negative = towards older bars); 0 when it is already in view.
+export function revealShift(index, range, margin = 1) {
+  if (index < 0 || !range) return 0
+  if (index - margin < range.from) return index - margin - range.from
+  if (index + margin > range.to) return index + margin - range.to
+  return 0
+}
+
 function palette() {
   return {
     surface: css('--surface', '#15181d'),
@@ -80,6 +89,9 @@ export class ChartAdapter {
         secondsVisible: false,
         rightOffset: 6,
         barSpacing: 9,
+        // Without a cap, a view opened on one or two bars zooms to ~200 px per bar and keeps that
+        // spacing as bars arrive, so older candles slide off screen. Few bars now sit at the right edge.
+        maxBarSpacing: 48,
         tickMarkFormatter: (t, type) => this._tick(t, type),
       },
       localization: { timeFormatter: (t) => `${fmtDate(t * 1000, this.tz)} ${fmtTime(t * 1000, this.tz, { seconds: false })}` },
@@ -175,6 +187,17 @@ export class ChartAdapter {
   select(startMs) {
     this.selected = startMs
     this._markers()
+    this._reveal(startMs)
+  }
+
+  // Scroll just enough to keep the selected candle on screen (keyboard selection can move past the
+  // edge of the view). A candle that is already visible leaves the user's zoom and scroll unchanged.
+  _reveal(startMs) {
+    if (startMs == null) return
+    const ts = this.chart.timeScale()
+    const r = ts.getVisibleLogicalRange()
+    const shift = revealShift(this.data.findIndex((c) => c.meta.start_ms === startMs), r)
+    if (shift) ts.setVisibleLogicalRange({ from: r.from + shift, to: r.to + shift })
   }
 
   _markers() {

@@ -22,7 +22,8 @@ SEGMENTS = [
      "LIVE: {symbol} from the Yahoo Finance stream → FastAPI WebSocket → chart. The header shows the source, "
      "source age, time since receipt, and upstream / browser-link / recording status."),
     ("select_start", -0.5, "inspector_open", 4.5, None,
-     "Click a candle: the inspector lists the observations behind it, with source and receipt times."),
+     "Select a candle (arrow keys here; a click works too): the inspector lists the observations behind it, "
+     "with source and receipt times."),
     ("dialog_open", -0.3, "dialog_closed", 0.3, 5.0,
      "One of those observations as stored in SQLite (the same row is read again by a separate command)."),
     ("outage_click", -0.5, "unavailable", 2.5, 9.0,

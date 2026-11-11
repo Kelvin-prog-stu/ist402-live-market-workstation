@@ -2,10 +2,11 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.applications import Starlette
 from starlette.websockets import WebSocketDisconnect
 
 from app.cli import main as cli_main
-from app.main import create_app
+from app.main import DashboardFiles, create_app
 from conftest import FixtureRecorder, make_settings, ms
 from test_replay import SCRIPT
 
@@ -26,6 +27,19 @@ def recv_until(ws, pred, limit=500):
         if pred(msg):
             return msg
     raise AssertionError("message not received")
+
+
+def test_dashboard_page_is_revalidated_but_hashed_assets_stay_cacheable(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>t</title>", encoding="utf-8")
+    (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)", encoding="utf-8")
+    site = Starlette()
+    site.mount("/", DashboardFiles(directory=tmp_path, html=True))
+    with TestClient(site) as client:
+        page = client.get("/")
+        assert page.status_code == 200 and page.headers["cache-control"] == "no-cache"
+        asset = client.get("/assets/index-abc123.js")
+        assert asset.status_code == 200 and "cache-control" not in asset.headers
 
 
 def test_health_and_the_course_history_endpoint(settings):

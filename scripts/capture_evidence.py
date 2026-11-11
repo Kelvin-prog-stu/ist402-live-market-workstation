@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from services import ROOT, Backend, cli, ensure_frontend_built, free_port, get_json  # noqa: E402
+from services import ROOT, Backend, cli, ensure_frontend_built, free_port, get_json, utf8_output  # noqa: E402
 
 EV: dict = {"steps": [], "checks": []}
 
@@ -86,6 +86,11 @@ def step(n, title, **data):
 def check(name, ok, expected, observed):
     EV["checks"].append({"check": name, "result": "PASS" if ok else "FAIL", "expected": expected, "observed": observed})
     print(f"  {'PASS' if ok else 'FAIL'} {name}: expected {expected!r} observed {observed!r}")
+
+
+def db_rows(db) -> dict:
+    """All observation rows (every symbol) and the highest id, read by the CLI in a separate process."""
+    return json.loads(cli("sql", "SELECT COUNT(*) AS n, MAX(obs_id) AS max_obs_id FROM observations", db_path=db))[0]
 
 
 def wait_until(pred, timeout, every=1.0, what="condition"):
@@ -317,10 +322,9 @@ def main(args) -> int:
             check("gap recorded after recovery", gap is not None, "gap_detected event", gap and gap["detail"])
 
             # 7. restart with the live feed off ----------------------------------------
-            count_before = json.loads(cli("sql", f"SELECT COUNT(*) AS n FROM observations WHERE symbol = '{args.symbol}'",
-                                          db_path=db))[0]["n"]
             mark("backend_stopping")
-            backend.stop()
+            backend.stop()  # returns after the process exits: from here on nothing may write observations
+            rows_before = db_rows(db)
             wait_until(lambda: "Reconnecting" in chips(page)[1] or "Connecting" in chips(page)[1], 30, every=0.5,
                        what="browser notices the backend stopped")
             page.screenshot(path=str(out / "08a-backend-stopped.png"))
@@ -333,8 +337,6 @@ def main(args) -> int:
             hist = get_json(f"{backend2.base}/api/history?source=recorded&symbol={args.symbol}&policy={args.policy}"
                             f"&include_meta=true&limit=5000")
             after = next((r for r in hist if r["meta"]["start_ms"] == start_ms), None)
-            count_after = json.loads(cli("sql", f"SELECT COUNT(*) AS n FROM observations WHERE symbol = '{args.symbol}'",
-                                         db_path=db))[0]["n"]
             check("recording retrieved after restart", after is not None and (after["close"], after["volume"]) ==
                   (detail["candle"]["close"], detail["candle"]["volume"]),
                   (detail["candle"]["close"], detail["candle"]["volume"]), after and (after["close"], after["volume"]))
@@ -354,9 +356,10 @@ def main(args) -> int:
                 page.screenshot(path=str(out / f"09-replay-after-restart-run{i + 1}.png"))
             page.get_by_role("button", name="Return to live").click()
             time.sleep(2)
+            rows_after = db_rows(db)
             step(7, "restart with live feed off; recording retrieved and replayed twice", recordings=recs[:3],
                  history_candle=after, sqlite_candle=sql_candle, replays=replays,
-                 observation_count={"before_restart": count_before, "after_restart": count_after})
+                 observation_rows={"after_live_backend_stopped": rows_before, "after_two_replays": rows_after})
             check("two replays agree", replays[0]["inspector"]["close"] == replays[1]["inspector"]["close"] and
                   replays[0]["inspector"]["volume"] == replays[1]["inspector"]["volume"],
                   "identical", [(r["inspector"]["close"], r["inspector"]["volume"]) for r in replays])
@@ -365,7 +368,8 @@ def main(args) -> int:
                   (f"{sql_candle['close']:.2f}", f"{sql_candle['volume']:,}" if sql_candle["volume"] is not None else "unknown"),
                   (sql_candle["close"], sql_candle["volume"]),
                   (replays[0]["inspector"]["close"], replays[0]["inspector"]["volume"]))
-            check("replay did not add observations", count_before == count_after, count_before, count_after)
+            check("no observations written by the live-off backend or the two replays", rows_before == rows_after,
+                  rows_before, rows_after)
             mark("end")
             ctx.close()
             browser.close()
@@ -399,4 +403,5 @@ if __name__ == "__main__":
                     help="dry runs outside the regular session (overnight equities carry no volume)")
     ap.add_argument("--out", help="output folder (default docs/evidence)")
     ap.add_argument("--start-at", help="HH:MM America/New_York: wait until then before starting (e.g. 09:25)")
+    utf8_output()
     raise SystemExit(main(ap.parse_args()))

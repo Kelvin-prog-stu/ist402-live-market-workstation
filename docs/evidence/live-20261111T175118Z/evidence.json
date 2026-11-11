@@ -1,0 +1,75 @@
+{
+  "steps": [
+    {
+      "step": 1,
+      "title": "live price/candle and volume update",
+      "at_utc": "2026-11-11T17:54:11.567Z",
+      "before": {
+        "header": {
+          "mode": "LIVE",
+          "last_price": "354.58",
+          "last_time": "source 12:54:02.000 ET regularobs #675",
+          "ages": "Source age 1.5 s Received 0.4 s ago Provider delay unknown (lag 1.1 s)",
+          "status": [
+            "\u25cf Upstream Receiving conn #1",
+            "\u25cf Browser link Connected heartbeat 0.4 s",
+            "\u25cf Recording Recording commit 3 ms"
+          ]
+        },
+        "latest": {
+          "open": "354.62",
+          "high": "354.64",
+          "low": "354.57",
+          "close": "354.58",
+          "volume": "2,931",
+          "start": "Nov 11 12:54",
+          "state": "forming",
+          "volume_quality": "derived"
+        }
+      },
+      "after": {
+        "header": {
+          "mode": "LIVE",
+          "last_price": "354.58",
+          "last_time": "source 12:54:04.000 ET regularobs #680",
+          "ages": "Source age 0.5 s Received 0.1 s ago Provider delay unknown (lag 0.4 s)",
+          "status": [
+            "\u25cf Upstream Receiving conn #1",
+            "\u25cf Browser link Connected heartbeat 0.1 s",
+            "\u25cf Recording Recording commit 2 ms"
+          ]
+        },
+        "latest": {
+          "open": "354.62",
+          "high": "354.64",
+          "low": "354.57",
+          "close": "354.58",
+          "volume": "3,041",
+          "start": "Nov 11 12:54",
+          "state": "forming",
+          "volume_quality": "derived"
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "upstream receiving while live",
+      "result": "PASS",
+      "expected": "Receiving",
+      "observed": "\u25cf Upstream Receiving conn #1"
+    }
+  ],
+  "symbol": "AAPL",
+  "started_at_utc": "2026-11-11T17:51:18.979Z",
+  "db_path": "C:\\Users\\Admin\\.local\\share\\live-market-workstation\\evidence-2026-11-11b.sqlite3",
+  "code_revision": "67e65207d7b8acf818c807bc72282b8a0dfdf35d35fd68dcf0561f297e0f79e8  (79 files, git HEAD: 97f8f08961479537b480f7a77c1b182951a68ad4)",
+  "provider": "Yahoo Finance stream via yfinance AsyncWebSocket (real observations)",
+  "video_marks": {
+    "live_start": 162.58,
+    "live_updated": 163.68
+  },
+  "finished_at_utc": "2026-11-11T17:54:11.931Z",
+  "passed": 1,
+  "failed": 0
+}

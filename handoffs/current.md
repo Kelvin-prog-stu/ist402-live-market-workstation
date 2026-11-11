@@ -24,8 +24,7 @@ Written 2026-11-11 by Claude Code (Claude Opus 5.5). Update this file at the end
 2. Optional: upload `highlight.mp4` to a video service the instructor can open (for example unlisted YouTube or
    the university's media site) and replace the **Video** link near the top of `report.md` by hand
    (`scripts/finalize_report.py` already filled the placeholders and refuses to run twice).
-3. Complete the **[Student]** lines in `AI-USE.md`.
-4. Upload only `report.md` to Canvas.
+3. Upload only `report.md` to Canvas.
 
 ## Next task
 

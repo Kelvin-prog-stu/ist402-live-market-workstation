@@ -1,7 +1,7 @@
 # AI-USE.md — tool and model disclosure
 
 IST 402 · Assignment 4 · Part 4.1 (Market Data and the Dashboard). Disclosure required by the Assignment 4
-overview, Section 6. Lines marked **[Student]** are for Kelvin to confirm or complete before submitting.
+overview, Section 6. The student supplied the details of the prompt tool and the editor (2026-11-11).
 
 ## Tools and models
 
@@ -10,11 +10,11 @@ overview, Section 6. Lines marked **[Student]** are for Kelvin to confirm or com
 | Claude Code (Claude desktop app, Code tab) | Claude Opus 5.5 (`claude-opus-5-5`) | Reading the course starter prompts; probing the real Yahoo stream; writing the backend, frontend, tests, scripts and documents; running tests, the browser SmokeTest and live evidence capture | 2026-11-11 (one working session) |
 | Built-in browser of the Claude desktop app | — (driven by the model above) | Viewing the running dashboard; reading the Canvas Assignment 4 pages after the student signed in | 2026-11-11 |
 | Playwright 1.65 + Microsoft Edge | — | Scripted browser checks (SmokeTest) and the recorded evidence video | 2026-11-11 |
-| **[Student]** prompt drafting tool | **[Student]** | Writing the Part 4.1 master prompt (`prompts/00-part-4-1-master-prompt.md`; the file was found in a Codex session folder) | **[Student]** |
-| **[Student]** editor | — | Reviewing the generated code and diffs before committing | **[Student]** |
+| OpenAI Codex | not recorded | Drafting the Part 4.1 master prompt (`prompts/00-part-4-1-master-prompt.md`) | 2026-11-10 |
+| Visual Studio Code | — | Reviewing the generated code and diffs before committing | 2026-11-11 |
 
-Where the choice changed and why: **[Student]** (for example, if Codex was used for earlier assignments or for the
-prompt, and Claude Code for this implementation, say why).
+Where the choice changed and why: the master prompt was drafted in OpenAI Codex (planning); the implementation used
+Claude Code because it could build, run and test the application on this computer.
 
 ## What the AI did and did not do
 

@@ -1,0 +1,87 @@
+{
+  "ran_at_utc": "20261111T184022Z",
+  "browser": "msedge",
+  "database": "disposable synthetic fixture (deleted with temp dir)",
+  "checks": [
+    {
+      "check": "header shows upstream state for a replay-only backend",
+      "result": "PASS",
+      "expected": "Live off",
+      "observed": "\u2013\nUpstream\nLive off"
+    },
+    {
+      "check": "CSV 09:31 ET candle close (prompt 4)",
+      "result": "PASS",
+      "expected": "101.00",
+      "observed": "101.00"
+    },
+    {
+      "check": "CSV 09:31 ET candle volume (prompt 4)",
+      "result": "PASS",
+      "expected": "850",
+      "observed": "850"
+    },
+    {
+      "check": "inspector high includes the late arrival",
+      "result": "PASS",
+      "expected": "104.50",
+      "observed": "104.50"
+    },
+    {
+      "check": "inspector volume reallocated after the late arrival",
+      "result": "PASS",
+      "expected": "15",
+      "observed": "15"
+    },
+    {
+      "check": "late observation listed and flagged",
+      "result": "PASS",
+      "expected": "row #7 tagged late",
+      "observed": "#7\tclose+high\t10:01:55.000\t10:02:40.000\t45 s\t104.50\t1,026\tlate 35 s"
+    },
+    {
+      "check": "SQLite recomputation matches the screen",
+      "result": "PASS",
+      "expected": [
+        104.5,
+        15
+      ],
+      "observed": [
+        104.5,
+        15
+      ]
+    },
+    {
+      "check": "evidence dialog shows the stored SQLite row",
+      "result": "PASS",
+      "expected": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      },
+      "observed": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      }
+    },
+    {
+      "check": "replay starts with REPLAY label and a replay clock",
+      "result": "PASS",
+      "expected": "replay clock shown",
+      "observed": "10:00:01.300 ET \u00b7 Mon, Nov 9, 2026 \u00b7 1/9 arrivals \u00b7 cursor 1"
+    },
+    {
+      "check": "return to live",
+      "result": "PASS",
+      "expected": "LIVE",
+      "observed": "LIVE"
+    }
+  ],
+  "passed": 10,
+  "failed": 0
+}

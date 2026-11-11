@@ -84,8 +84,8 @@ Findings (frames in `backend/tests/fixtures/yahoo_frames_captured_2026-11-11.jso
 
 | Suite | Command | Observed (latest run) |
 | --- | --- | --- |
-| Backend | `cd backend; PY -m pytest` | **72 passed** in 4.8 s (13:11 ET, final code digest `6f4ca423…`); 71 passed at 06:28 ET on the earlier digest `9e2538f9…`; five consecutive full runs were stable earlier (68 tests at that time) |
-| Frontend | `cd frontend; npm test` | **17 passed** (13:11 ET, same digest; protocol.test.js 7, format.test.js 2, chart.test.js 4, refresher.test.js 4) |
+| Backend | `cd backend; PY -m pytest` | **72 passed** in 3.5 s (13:40 ET, final code digest `02e96773…`); also 72 passed with every collector write slowed by 0.1 s (slow-disk check, §9); 72 passed at 13:11 ET on `6f4ca423…` (the live capture's code) and 71 at 06:28 ET on `9e2538f9…` |
+| Frontend | `cd frontend; npm test` | **17 passed** (13:40 ET, final digest; protocol.test.js 7, format.test.js 2, chart.test.js 4, refresher.test.js 4) |
 | Build | `cd frontend; npm run build` | success, JS 304 kB (103 kB gzip) |
 
 Backend coverage by file: `test_candles.py` (course example, ordering, repeats, invalid/out-of-session, insertion
@@ -117,7 +117,8 @@ selected candle into view), `refresher.test.js` (inspector refresh keeps up with
 | 20261111T175053Z | 10 passed | after the chart bar-width cap, scroll-selection-into-view and replay-preset fixes (digest `67e65207…`) |
 | 20261111T175541Z | 10 passed | digest `d02376e0…` (adds UTF-8 script output; code of the third live capture) |
 | 20261111T180345Z | 10 passed | digest `f882d374…` (adds the throttled inspector refresh; code of the fourth live capture) |
-| 20261111T181007Z | 10 passed | final code (digest `6f4ca423…`, corrected "no rows added" check in the capture script); same code as the submitted live capture (§7) |
+| 20261111T181007Z | 10 passed | digest `6f4ca423…` (corrected "no rows added" check in the capture script); the code of the submitted live capture (§7) |
+| 20261111T184022Z | 10 passed | final code (digest `02e96773…`; differs from the live capture's code only in `backend/tests/test_collector.py`, §9) |
 
 Checks: header upstream state; CSV close 101/volume 850; inspector high 104.50 and volume 15 after the late row;
 late row #7 listed and tagged; SQLite recomputation (separate process) = screen; evidence dialog = `show-obs 7`;
@@ -182,6 +183,10 @@ H.264, 9 captioned parts, waits sped up and labelled) + `highlight.srt` + `highl
 the unedited 5-minute recording it was cut from. Reviewed frame by frame (one frame per caption, plus the end of the
 outage part showing *Unavailable*) before use.
 
+Code check: `PY scripts\source_manifest.py --check docs\evidence\live-20261111T181006Z\source-manifest.json` reports
+that the submitted commit differs from the code that produced this run only in `backend/tests/test_collector.py`
+(test timing, §9 / E19; no application code).
+
 ## 8. Fresh environment
 
 02:36–02:38 ET (07:36–07:38 UTC). The project was copied without `node_modules`, `dist`, `runtime`, `.git`,
@@ -199,7 +204,10 @@ caches and evidence to a temporary folder, then set up only with the README comm
 
 GitHub Actions (clean Ubuntu runner, Python 3.12, Node 24, Chromium): workflow `tests` on commit `97f8f08`
 (run 43013385512, 2026-11-11 ~06:37 ET) — **backend success, frontend success, smoke success**. On the submitted
-commit `f3a91ed` (run 43076353387, 13:17–13:19 ET) — **backend success, frontend success, smoke success**.
+commit `f3a91ed` (run 43076353387, 13:17–13:19 ET) — **backend success, frontend success, smoke success**. Run
+43076725910 on `dfe97c6` (documents only) — **backend failure** (timing-dependent test, §9 / E19), frontend success,
+smoke skipped. Run 43077679900 on `4dc9464` (AI-USE.md completed) — success. The result for the commit with the
+test fix is recorded in `report.md`.
 
 ## 9. Problems found by verification and fixed
 
@@ -219,6 +227,7 @@ commit `f3a91ed` (run 43076353387, 13:17–13:19 ET) — **backend success, fron
 | First live capture (§7) | Inspected candle (12:38) not on the chart in steps 2–6: the page opened on one bar, the chart zoomed to ~200 px per bar and kept that spacing as bars arrived, so older candles slid off screen; keyboard selection never scrolled | `maxBarSpacing: 48` in `chart.js`; selecting a candle scrolls just enough to show it (`revealShift`, 4 tests); checked in the built-in browser: zoomed in, Home selected 12:36 and the chart scrolled to its marker |
 | Built-in browser | Replay presets used the recordings list from page load, so "Last 5 min" ended at load time (12:47:34 at 12:48:54) | `ReplayBar.vue`: presets and *Start replay* re-read recordings (an end handle at the right edge extends to the latest arrival); default range keyed on the recording id. After the fix: 12:43:53–12:48:53 at 12:48:54 |
 | Built-in browser | After `npm run build` the open page kept the old bundle: `index.html` had no `Cache-Control`, so the browser reused it | `DashboardFiles` in `main.py` sends `Cache-Control: no-cache` for pages; hashed assets stay cacheable (test in `test_api.py`) |
+| GitHub Actions (§8) | Run 43076725910 on `dfe97c6` (docs-only commit) failed `test_induced_outage_uses_failing_attempts_and_recovers` (`assert 0 >= 1`): the test ended the outage when "unavailable" (0.4 s) was reached, before a slow disk let the collector make its first induced retry; reproduced by slowing one write by 0.35 s | tests in `test_collector.py` wait for the event they need instead of fixed counts or 0.3–0.4 s windows; pass under six slowed-write patterns and 15 repeats (E19); no application code changed |
 | Fourth live capture (§7) | Check "replay did not add observations" failed (156 → 157 AAPL rows): it counted before the live backend stopped, and again before the replays ran; row #658 came from the live connection 0.04 s before it closed | `capture_evidence.py` counts all rows and the highest id after the live backend exits and after both replays (E18) |
 | Third live capture (§7), video review | Mid-replay the inspector said "This candle did not exist yet" for a candle already complete on the chart: the 700 ms refresh was a debounce, restarted by every replay update (~100 ms apart at 10×) | throttle in `lib/refresher.js` (4 tests); frames kept as `10-…`/`11-highlight-…-inspector-stale.png`; capture repeated |
 | Second live capture (§7) | Run `live-20261111T175118Z` stopped after step 1 with `UnicodeEncodeError: 'charmap' codec can't encode character '●'`: output redirected to a file used the Windows code page, which has no "●" (the first run happened to have UTF-8 output) | `services.utf8_output()` called by `capture_evidence.py` and `smoke_test.py`; reproduced (exit 1) and fixed (exit 0) with a one-line print to a file; capture repeated |

@@ -223,3 +223,23 @@ self.proc.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIG
   backend or the two replays").
 - **Verification:** on this run's database the new query gives 658 rows, highest id 658, unchanged since the live
   backend stopped; capture repeated (§7).
+
+### E19 · A CI run failed on a timing-dependent test
+
+- **Observation:** GitHub Actions run 43076725910 on `dfe97c6` (documents only; same code as `f3a91ed`, whose run
+  passed) failed in `test_collector.py::test_induced_outage_uses_failing_attempts_and_recovers` with
+  `assert 0 >= 1`: no reconnect attempt against the unreachable test endpoint had been recorded.
+- **Evidence:** the test ended the induced outage as soon as the feed counted as unavailable, which is time-based
+  (0.4 s in tests). Before its first induced retry the collector commits three rows (connection closed, two feed
+  events, `synchronous=FULL`) and waits a 0.1 s backoff; on a slow disk that takes longer than 0.4 s, and ending
+  the outage during the backoff wakes the collector straight into a normal reconnect. Reproduced locally by adding
+  0.35 s to the connection-closed write: the same `assert 0 >= 1`. Slowing writes also broke
+  `test_upstream_failure_while_browser_stays_connected`: 12 scripted refusals stood in for "long enough", and its
+  0.3–0.4 s states could fall between the test's samples.
+- **Files:** `backend/tests/test_collector.py` only (the outage lasts until an induced attempt is recorded; refusals
+  continue until UNAVAILABLE was reported and an attempt failed; that test uses 1 s / 2 s state windows). No
+  application code changed.
+- **Verification:** the collector tests pass under six slowed-write patterns (up to +0.35 s on one write, +0.2 s on
+  every write) and in 15 repeated normal runs; the full suite passes (72), also with every write slowed by 0.1 s.
+  `source_manifest.py --check` against the live capture's manifest lists only this test file.
+- **Uncertainty:** the CI runner's real write latency was not measured; the tests no longer depend on it.

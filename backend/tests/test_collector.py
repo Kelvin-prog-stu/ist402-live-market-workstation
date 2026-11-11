@@ -72,8 +72,8 @@ async def wait_for(pred, timeout=6.0, tick=None):
         await asyncio.sleep(0.02)
 
 
-def build(tmp_path):
-    settings = make_settings(tmp_path, live=True)
+def build(tmp_path, **thresholds):
+    settings = make_settings(tmp_path, live=True, **thresholds)
     init_db(settings.db_path)
     writer = connect(settings.db_path)
     feed = FeedState(settings.symbols, settings.thresholds)
@@ -83,12 +83,16 @@ def build(tmp_path):
     return settings, writer, feed, hub, col
 
 
-def count(settings, sql="SELECT COUNT(*) FROM observations"):
+def count(settings, sql="SELECT COUNT(*) FROM observations", params=()):
     conn = connect(settings.db_path, readonly=True)
     try:
-        return conn.execute(sql).fetchone()[0]
+        return conn.execute(sql, params).fetchone()[0]
     finally:
         conn.close()
+
+
+def induced_attempts(settings):
+    return count(settings, "SELECT COUNT(*) FROM connections WHERE induced = 1 AND url = ?", (UNREACHABLE_URL,))
 
 
 def kinds(settings):
@@ -119,8 +123,12 @@ def test_frames_are_committed_before_the_chart_sees_them(tmp_path):
 def test_upstream_failure_while_browser_stays_connected(tmp_path):
     async def run():
         q1, q2 = asyncio.Queue(), asyncio.Queue()
-        ScriptedStream.script = [("queue", q1)] + [("refuse",)] * 12 + [("queue", q2)]
-        settings, writer, feed, hub, col = build(tmp_path)
+        ScriptedStream.script = [("queue", q1)]  # after the drop every attempt is refused until q2 is added
+        # The test samples states between ticks, so each state must last long enough to be seen even when slow
+        # commits delay the sampling: "reconnecting" lasts unavailable_after_s, and with no frame after the
+        # reconnect "receiving" lasts quiet_after_s from the open (defaults here are 0.4 s and 0.3 s).
+        settings, writer, feed, hub, col = build(tmp_path, unavailable_after_s=1.0, quiet_after_s=2.0,
+                                                 stale_after_s=4.0)
         browser = hub.add_client()
         hub.subscribe(browser, 1, "AAPL", "1m", "regular")
         seen = []
@@ -136,8 +144,11 @@ def test_upstream_failure_while_browser_stays_connected(tmp_path):
         await q1.put(frame("2026-11-09T15:00:05Z", "100", 1004))
         await wait_for(lambda: hub.cursor >= 1, tick=tick)
         await q1.put("DROP")
-        await wait_for(lambda: "unavailable" in seen, tick=tick)
-        await wait_for(lambda: seen[-1] == "receiving" and "unavailable" in seen, timeout=8, tick=tick)
+        # Refuse reconnects until UNAVAILABLE was reported and an attempt has failed, then let the next one in.
+        # (A fixed count of 12 refusals stood in for "long enough"; with slow commits they outlasted the timeout.)
+        await wait_for(lambda: "unavailable" in seen and "connect_failed" in kinds(settings), tick=tick)
+        ScriptedStream.script.append(("queue", q2))
+        await wait_for(lambda: seen[-1] == "receiving", timeout=8, tick=tick)
         assert in_order(seen, ["receiving", "reconnecting", "unavailable", "receiving"]), seen
         statuses = [m for m in list(browser.queue._queue) if m["type"] == "status"]
         assert any(m["feed"]["upstream"]["state"] == "unavailable" for m in statuses)  # browser kept receiving
@@ -165,6 +176,10 @@ def test_induced_outage_uses_failing_attempts_and_recovers(tmp_path):
 
         await wait_for(lambda: feed.is_unavailable(now_us()), tick=tick)
         await col.periodic()  # the app's 1 s tick reports UNAVAILABLE as a feed event
+        # Keep the outage on until a reconnect has failed against the unreachable endpoint. "Unavailable" is
+        # time-based (0.4 s here), and on a slow disk the collector's own commits can take that long, so ending
+        # the outage at "unavailable" alone could skip every induced attempt (seen once on CI).
+        await wait_for(lambda: induced_attempts(settings) >= 1, tick=tick)
         await col.set_outage(False)
         await wait_for(lambda: feed.upstream == "open")
         await q2.put(frame("2026-11-09T15:00:20Z", "103", 1009))
@@ -172,12 +187,10 @@ def test_induced_outage_uses_failing_attempts_and_recovers(tmp_path):
         await col.stop()
         conn = connect(settings.db_path, readonly=True)
         rows = conn.execute("SELECT kind, induced FROM feed_events ORDER BY event_id").fetchall()
-        induced_urls = conn.execute("SELECT COUNT(*) FROM connections WHERE induced = 1 AND url = ?",
-                                    (UNREACHABLE_URL,)).fetchone()[0]
         conn.close()
         assert ("induced_outage_started", 1) in [tuple(r) for r in rows]
         assert ("unavailable", 1) in [tuple(r) for r in rows]
-        assert induced_urls >= 1
+        assert induced_attempts(settings) >= 1
         writer.close()
 
     asyncio.run(run())

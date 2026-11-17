@@ -96,7 +96,9 @@ unless marked *future*.
 - Work: connect/subscribe; per frame: stamp receipt, update status, persist (writer thread), then `hub.ingest`.
 - Output: committed observations, connection rows, feed events, live status.
 - Failure: connection errors → reconnect with backoff (initial 1 s, ×2, ±20 % jitter, cap 30 s), status
-  RECONNECTING → UNAVAILABLE after 30 s; write errors → bounded backlog (20 000), RECORDING FAILED, flushed in
+  RECONNECTING → UNAVAILABLE after 30 s; an open connection with no frame for any symbol for 90 s while a
+  watched market should be updating (crypto, or NYSE regular session) is closed with a `silent_connection`
+  event and reconnected the same way (the silent interval stays a gap); write errors → bounded backlog (20 000), RECORDING FAILED, flushed in
   order on recovery (overflow counted in a `recording_gap` event).
 
 **LiveHub.subscribe / ingest / tick** (`live/hub.py`)
@@ -150,7 +152,7 @@ different payloads in one second.
 | `recordings` | one per collector start: provider, provenance, symbols, start/end, schema/normalizer/aggregation versions, client library versions, thresholds |
 | `connections` | each upstream attempt: start, opened, closed, reason, `induced` flag |
 | `observations` | every received frame (append-only): identities, source/receipt/record times, raw base64 payload, decoded JSON, normalized price/volume/market hours, validity, classification, `duplicate_of`, `supersedes`, `revision`, flags |
-| `feed_events` | connecting, connected, disconnected, connect_failed, reconnect_scheduled, unavailable, gap_detected, recovered, recording_failed, recording_recovered, recording_gap, induced_* (with `induced` flag) |
+| `feed_events` | connecting, connected, silent_connection, disconnected, connect_failed, reconnect_scheduled, unavailable, gap_detected, recovered, recording_failed, recording_recovered, recording_gap, induced_* (with `induced` flag) |
 | view `observations_readable` | ISO times and receipt lag for evidence queries |
 
 Indexes: `(symbol, source_time_ms, obs_id)` for candle queries; `(provider, symbol, payload_key)` for repeat

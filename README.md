@@ -122,6 +122,7 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
 | `LMW_QUIET_AFTER_S` / `LMW_STALE_AFTER_S` | `15` / `60` | per-symbol quiet/stale thresholds while connected |
 | `LMW_UNAVAILABLE_AFTER_S` | `30` | disconnected this long → unavailable |
 | `LMW_BACKOFF_INITIAL_S` / `LMW_BACKOFF_MAX_S` | `1` / `30` | reconnect backoff (doubling, ±20% jitter, capped) |
+| `LMW_SILENT_RECONNECT_S` | `90` | connected but no frame for any symbol this long while a watched market is open (crypto, or NYSE regular session) → `silent_connection` event and reconnect; `0` = off |
 | `LMW_ADMIN_CONTROLS` | `1` | induced-failure test buttons (accepted from this computer only) |
 | `LMW_ALLOWED_ORIGINS` | localhost:5173/8000 | pages allowed to open the WebSocket |
 | `OPENAI_API_KEY` | not set | Decision API key (In-class Activity 3); `/api/health` shows only `configured: yes/no` |
@@ -158,7 +159,7 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 87 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+cd backend;  PY -m pytest            # 91 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
                                       # feed status, hub snapshots, collector failures, replay parity, API/WS, restart,
                                       # Decision API (answer labels, failures, PNG round trip, schema upgrade)
 cd frontend; npm test                 # 24 tests: stale-subscription handling, snapshot/cursor rules, time formatting,

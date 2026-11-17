@@ -11,6 +11,13 @@ recording status turns FAILED; the backlog is flushed first when writes work
 again. If the backlog overflows, the oldest arrivals are dropped and counted
 in a ``recording_gap`` feed event.
 
+A connection that stays open but delivers no frame for any symbol for
+LMW_SILENT_RECONNECT_S while a watched market should be updating (a crypto
+symbol, or NYSE in its regular session) is treated as dead: it is closed with a
+``silent_connection`` feed event and reconnected like any other drop. (Observed
+2026-11-17: the socket answered pings for two hours during the regular session
+while Yahoo sent nothing.) The silent interval stays a gap: no rows are invented.
+
 Reconnects use bounded exponential backoff (LMW_BACKOFF_INITIAL_S doubling up
 to LMW_BACKOFF_MAX_S, with jitter). The induced-outage test control closes the
 real Yahoo socket and points further attempts at ws://127.0.0.1:9/, where
@@ -33,7 +40,7 @@ from ..contracts import Arrival
 from ..storage.recorder import Recorder, Store
 from ..timeutil import now_us, us_to_iso
 from .feed_state import FeedState, backoff_delay
-from .hub import LiveHub
+from .hub import LiveHub, session_status
 
 log = logging.getLogger("lmw.collector")
 
@@ -41,6 +48,16 @@ UNREACHABLE_URL = "ws://127.0.0.1:9/"
 OPEN_TIMEOUT_S = 15.0
 BACKLOG_MAX = 20_000
 DB_ERRORS = (sqlite3.Error, OSError)
+WATCHDOG_TICK_MAX_S = 5.0
+
+
+class SilentStream(Exception):
+    """The connection is open but no frame arrived for longer than the silence threshold."""
+
+    def __init__(self, last_frame_us: int, silent_s: float):
+        super().__init__(f"no frames for {silent_s:.0f} s while a watched market was open (silent connection)")
+        self.last_frame_us = last_frame_us
+        self.silent_s = silent_s
 
 
 class Collector:
@@ -187,10 +204,7 @@ class Collector:
                         "seconds": round((gap[1] - gap[0]) / 1e6, 1),
                         "note": "no upstream data was received in this interval"})
                     await self.event("recovered", connection_id=conn_id)
-                async for raw in stream.frames():
-                    await self._handle_frame(raw, now_us(), conn_id)
-                    if self.feed.induced_outage or self.stopping:
-                        break
+                await self._consume(stream, conn_id, t_open)
                 if self.feed.induced_outage:
                     reason = "induced outage (test control)"
                 elif self.stopping:
@@ -200,6 +214,12 @@ class Collector:
             except asyncio.CancelledError:
                 reason = "collector stopped"
                 raise
+            except SilentStream as exc:
+                reason = str(exc)
+                await self.event("silent_connection", connection_id=conn_id, detail={
+                    "last_frame_utc": us_to_iso(exc.last_frame_us), "detected_utc": us_to_iso(now_us()),
+                    "silent_s": round(exc.silent_s, 1), "threshold_s": self.settings.thresholds.silent_reconnect_s,
+                    "note": "socket open but no data for any symbol; closing and reconnecting"})
             except Exception as exc:  # network errors, timeouts, protocol errors
                 reason = f"{type(exc).__name__}: {exc}"[:300]
                 if self.feed.induced_outage and not opened:
@@ -233,6 +253,39 @@ class Collector:
             except asyncio.TimeoutError:
                 pass
             self._wake.clear()
+
+    async def _consume(self, stream, conn_id: int | None, opened_us: int) -> None:
+        """Read frames until the stream ends, a test control/stop interrupts, or the silence watchdog fires."""
+        limit = self.settings.thresholds.silent_reconnect_s
+        tick = min(WATCHDOG_TICK_MAX_S, limit / 3) if limit > 0 else None
+        frames = stream.frames().__aiter__()
+        last_frame_us = opened_us
+        while True:
+            pending = asyncio.ensure_future(frames.__anext__())
+            try:
+                while True:
+                    done, _ = await asyncio.wait({pending}, timeout=tick)
+                    if done:
+                        break
+                    now = now_us()
+                    silent_s = (now - last_frame_us) / 1e6
+                    if silent_s >= limit and self._expects_updates(now // 1000):
+                        raise SilentStream(last_frame_us, silent_s)
+            except BaseException:
+                pending.cancel()
+                raise
+            try:
+                raw = pending.result()
+            except StopAsyncIteration:
+                return
+            last_frame_us = now_us()
+            await self._handle_frame(raw, last_frame_us, conn_id)
+            if self.feed.induced_outage or self.stopping:
+                return
+
+    def _expects_updates(self, now_ms: int) -> bool:
+        """True when at least one watched market should be producing updates now."""
+        return any(session_status(inst, now_ms)["in_regular_session"] for inst in self.hub.instruments.values())
 
     async def _handle_frame(self, raw: str, receipt_us: int, conn_id: int | None) -> None:
         arrival = Arrival(self.provider, receipt_us, conn_id, raw)

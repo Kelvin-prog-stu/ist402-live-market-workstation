@@ -278,3 +278,25 @@ changes; 0.0 kept, missing probability shown as "unavailable"; refusal, unsuppor
 timeout, HTTP error, missing key and an unexpected exception each get their own status; a key-shaped string in an
 error is redacted; the PNG served by `/api/decisions/{id}/image` is byte-identical to the one sent; an unreadable
 image or no completed candle returns 422 and is recorded without calling the provider; observations unchanged.
+
+## 12. Silent-connection watchdog — 2026-11-17, laptop
+
+Problem (found with decision #3, §11): from 19:50:27 to 21:52:07 UTC the Yahoo socket stayed open (websocket
+pings answered) but **no frame was received for any symbol**: per-minute receipt counts drop from ~60 per equity
+and ~10 for BTC-USD at 19:49 to zero until 21:52. The collector waited for the socket to drop, so about two hours
+of regular-session candles are missing. Change: `Collector._consume` closes a connection that has had no frame
+for any symbol for `LMW_SILENT_RECONNECT_S` (default 90 s) while a watched market should be updating (a crypto
+symbol, or NYSE in its regular session), writes a `silent_connection` feed event (last frame time, detection time,
+silence, threshold) and reconnects through the normal backoff path. No rows are written for the silent interval.
+
+| Check | Command | Expected | Observed (2026-11-17, ~17:00 ET) |
+| --- | --- | --- | --- |
+| Silent stream reconnects | `test_open_but_silent_connection_is_closed_and_reconnected` (scripted stream that stops yielding without closing, threshold 0.4 s) | `silent_connection` → `disconnected` → `reconnect_scheduled` → `connected`; data flows on the new connection; close reason says silent; 2 rows only | passed ✔ |
+| Quiet but no market open | `test_quiet_connection_is_kept_when_no_watched_market_is_open` (1.2 s silence, threshold 0.3 s) | connection kept, no event | passed ✔ |
+| Steady frames | `test_steady_frames_keep_the_connection` (frame every 0.15 s, threshold 0.5 s) | one connection, no event | passed ✔ |
+| Session rule | `test_session_check_uses_crypto_and_the_nyse_regular_session` | Tue 14:50 ET equity → yes; Sunday equity → no; Sunday with BTC-USD → yes | passed ✔ |
+| Backend suite | `cd backend; PY -m pytest` | all pass | **91 passed** ✔ |
+| Frontend + build | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
+| SmokeTest | `PY scripts\smoke_test.py` | 10/10 | **10 passed** (`20261117T220151Z`) ✔ |
+| Real feed, no false trigger | live backend (BTC-USD watched, so the watchdog is active), polled `/api/status` and `/api/feed/events` every 15 s from 22:01:30 to 22:04:54 UTC | same connection, frames rising, no `silent_connection` | connection 31 throughout, frames 46 → 204, 0 events ✔ |
+| Real silent socket | needs Yahoo to go silent again | `silent_connection` within ~90 s, then reconnect | **not reproduced** (cannot be induced on the real stream); covered by the scripted test |

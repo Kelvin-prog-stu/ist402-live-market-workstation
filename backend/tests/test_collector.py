@@ -2,6 +2,7 @@
 
 import asyncio
 
+from app.config import Thresholds
 from app.instruments import get_instrument
 from app.live.collector import UNREACHABLE_URL, Collector
 from app.live.feed_state import FeedState
@@ -226,3 +227,85 @@ def test_database_write_failure_is_honest_and_backlog_flushes_in_order(tmp_path)
         writer.close()
 
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------- silent connection watchdog
+# Regression for 2026-11-17: the real socket stayed open (pings answered) from 19:50 to 21:52 UTC during the
+# regular session while Yahoo sent no data, and the collector waited for the drop before reconnecting.
+
+def test_open_but_silent_connection_is_closed_and_reconnected(tmp_path):
+    async def run():
+        q1, q2 = asyncio.Queue(), asyncio.Queue()
+        ScriptedStream.script = [("queue", q1), ("queue", q2)]
+        settings, writer, feed, hub, col = build(tmp_path, silent_reconnect_s=0.4)
+        col._expects_updates = lambda now_ms: True  # a watched market is open (independent of today's clock)
+        await col.start()
+        await q1.put(frame("2026-11-09T15:00:05Z", "100", 1004))
+        await wait_for(lambda: hub.cursor >= 1)
+        # q1 now stays silent without closing: the watchdog must notice and move to the next connection.
+        await wait_for(lambda: "silent_connection" in kinds(settings))
+        await wait_for(lambda: feed.upstream == "open" and ScriptedStream.script == [])
+        await q2.put(frame("2026-11-09T15:00:20Z", "103", 1009))
+        await wait_for(lambda: hub.cursor >= 2)  # data flows again on the new connection
+        await col.stop()
+        ev = kinds(settings)
+        assert in_order(ev, ["connected", "silent_connection", "disconnected", "reconnect_scheduled", "connected"]), ev
+        conn = connect(settings.db_path, readonly=True)
+        try:
+            reason = conn.execute("SELECT close_reason FROM connections ORDER BY connection_id LIMIT 1").fetchone()[0]
+            detail = conn.execute("SELECT detail_json FROM feed_events WHERE kind = 'silent_connection'").fetchone()[0]
+        finally:
+            conn.close()
+        assert "silent connection" in reason and '"threshold_s": 0.4' in detail
+        assert count(settings) == 2  # nothing invented for the silent interval
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_quiet_connection_is_kept_when_no_watched_market_is_open(tmp_path):
+    async def run():
+        q = asyncio.Queue()
+        ScriptedStream.script = [("queue", q)]
+        settings, writer, feed, hub, col = build(tmp_path, silent_reconnect_s=0.3)
+        col._expects_updates = lambda now_ms: False  # e.g. an equity-only watchlist overnight
+        await col.start()
+        await wait_for(lambda: feed.upstream == "open")
+        await asyncio.sleep(1.2)  # four thresholds of silence
+        assert feed.upstream == "open" and "silent_connection" not in kinds(settings)
+        await col.stop()
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_steady_frames_keep_the_connection(tmp_path):
+    async def run():
+        q = asyncio.Queue()
+        ScriptedStream.script = [("queue", q)]
+        settings, writer, feed, hub, col = build(tmp_path, silent_reconnect_s=0.5)
+        col._expects_updates = lambda now_ms: True
+        await col.start()
+        await wait_for(lambda: feed.upstream == "open")
+        for i in range(8):  # one frame every 0.15 s for 1.2 s: never 0.5 s of silence
+            await q.put(frame(f"2026-11-09T15:00:{10 + i:02d}Z", "100", 1000 + i))
+            await asyncio.sleep(0.15)
+        await wait_for(lambda: hub.cursor >= 8)
+        assert "silent_connection" not in kinds(settings) and count(settings, "SELECT COUNT(*) FROM connections") == 1
+        await col.stop()
+        writer.close()
+
+    asyncio.run(run())
+
+
+def test_session_check_uses_crypto_and_the_nyse_regular_session():
+    feed = FeedState(("AAPL",), Thresholds())
+    equity = Collector.__new__(Collector)
+    equity.hub = LiveHub({"AAPL": get_instrument("AAPL")}, feed)
+    both = Collector.__new__(Collector)
+    both.hub = LiveHub({"AAPL": get_instrument("AAPL"), "BTC-USD": get_instrument("BTC-USD")}, feed)
+    sunday = ms("2026-11-15T15:00:00Z")      # weekend: NYSE closed
+    tuesday = ms("2026-11-17T19:50:00Z")     # 14:50 ET, regular session (the observed silence)
+    assert equity._expects_updates(tuesday) is True
+    assert equity._expects_updates(sunday) is False
+    assert both._expects_updates(sunday) is True  # crypto trades every day

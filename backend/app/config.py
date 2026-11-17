@@ -59,6 +59,9 @@ class Thresholds:
     backoff_initial_s: float = 1.0
     backoff_max_s: float = 30.0
     recording_lag_warn_ms: float = 1000.0  # commit slower than this -> recording LAGGING
+    # Connected but no frame for any symbol this long while a watched market should be updating
+    # (crypto, or NYSE regular session) -> close and reconnect. 0 disables the watchdog.
+    silent_reconnect_s: float = 90.0
 
 
 @dataclass(frozen=True)
@@ -109,7 +112,10 @@ def load_settings() -> Settings:
         backoff_initial_s=_float("LMW_BACKOFF_INITIAL_S", 1.0),
         backoff_max_s=_float("LMW_BACKOFF_MAX_S", 30.0),
         recording_lag_warn_ms=_float("LMW_RECORDING_LAG_WARN_MS", 1000.0),
+        silent_reconnect_s=_float("LMW_SILENT_RECONNECT_S", 90.0),
     )
+    if thresholds.silent_reconnect_s < 0:
+        raise ValueError("LMW_SILENT_RECONNECT_S must be 0 (off) or a positive number of seconds")
     if not thresholds.quiet_after_s < thresholds.stale_after_s:
         raise ValueError("LMW_QUIET_AFTER_S must be smaller than LMW_STALE_AFTER_S")
     return Settings(

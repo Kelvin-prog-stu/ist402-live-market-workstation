@@ -76,6 +76,13 @@ class Collector:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(self.writer, partial(fn, *args, **kwargs))
 
+    async def write(self, fn, *args, **kwargs):
+        """Run fn(writer_conn, ...) on the single SQLite writer thread, after any queued observation writes.
+
+        Other tables (decision rows) use this so they never compete with the recorder for the write lock.
+        """
+        return await self._db(fn, self.conn, *args, **kwargs)
+
     async def _db_safe(self, fn, *args, **kwargs):
         try:
             return await self._db(fn, *args, **kwargs)

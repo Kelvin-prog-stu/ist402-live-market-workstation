@@ -240,3 +240,41 @@ test fix is recorded in `report.md`.
 - Yahoo provided no futures frames in two probes; the futures path is reserved but not demonstrated.
 - Coverage uses receipt-time connection intervals against source-time candles (approximate at edges).
 - The bar-width cap (48 px) also limits how far a user can zoom in on a candle.
+
+## 11. Decision API (In-class Activity 3) — 2026-11-17, laptop
+
+Provider: OpenAI Decisions API, `POST /v1/decisions`, model `gpt-6-luna`, SDK `openai==3.53.0` (installed with the
+student's approval; added `httpx2 2.16.2`, `httpcore2 2.16.2`, `jiter 0.19.0`, `sniffio 1.3.1`, `truststore
+0.10.5`). Request format read from the OpenAI guide and reference linked in prompts 10/10A on 2026-11-17.
+Schema v2 adds the `decisions` table; a v1 database is upgraded in place on start (rows untouched).
+
+| Check | Command | Expected | Observed (2026-11-17, ~14:35 ET) |
+| --- | --- | --- | --- |
+| SDK import | `PY -c "import openai; print(openai.__version__)"` | 3.53.0 with `client.decisions.create` | `3.53.0`, `True` ✔ |
+| Backend tests | `cd backend; PY -m pytest` | all pass | **86 passed** (72 earlier + 14 in `test_decisions.py`, provider = test double); 87 after the lock fix below ✔ |
+| Frontend tests | `cd frontend; npm test` | all pass | **23 passed** (6 in `decision.test.js`); 24 after the display fix below ✔ |
+| Build | `cd frontend; npm run build` | success | JS 316 kB (107 kB gzip) ✔ |
+| SmokeTest | `PY scripts\smoke_test.py` | 10/10 | **10 passed** (report `20261117T193458Z`; again `20261117T215724Z` after the lock fix) ✔ |
+| Browser, no key | Built-in browser, live AAPL 1m, *Ask about this chart* with `OPENAI_API_KEY` absent | stored row, status not WAIT, no network call | `not_configured`, label "Not configured: OPENAI_API_KEY is missing from .env", PNG 957×585 stored and served ✔ |
+| Key detected | `GET /api/health` after adding `OPENAI_API_KEY` to `.env` and restarting | `decisions.configured = "yes"`, key not shown | `{"provider":"openai","model":"gpt-6-luna","configured":"yes"}` ✔ |
+| Live request (14:46 ET) | *Ask about this chart*, live AAPL 1m, captured candle 14:45 ET | answer, or a labelled failure that is not WAIT | OpenAI answered **HTTP 429 "You have no credits remaining"** after 4,253 ms (key accepted, no 401). Decision #2 stored as `provider_error`, choice NULL, PNG 41,267 bytes 957×585; panel shows "Provider error: no answer" with the same message ✔ (failure path) |
+| Retry after credit (16:5x ET) | *Ask about this chart* | answer saved | **HTTP 500, no row**: `sqlite3.OperationalError: database is locked` at `save_decision`. A probe of 40 `BEGIN IMMEDIATE` attempts on a second connection while the live recorder ran: 3 waited > 5 s and failed. Fix: decision rows are written on the collector's single SQLite writer thread (`Collector.write`); the provider call runs off the event loop. Regression test added (backend **87 passed**) ✔ |
+| Live model answer (16:56 ET) | *Ask about this chart*, live AAPL 1m, regular session | answered choice + matching probability, same values in SQLite and on the chart | Decision #3 `answered`: **WAIT (probability: 0.46)**; long 0.38, short 0.16; `confidence` 0.19 shown separately; 5,310 ms; 1,058 input tokens. SQLite (`app.cli sql`, separate process) has the same choice, probabilities and confidence; marker "WAIT 0.46" on the 14:50 ET candle; PNG on screen has the stored SHA-256 `6813572a…`; the PNG contains no decision/pinned markers ✔ (model call **live**; market data **recorded** Yahoo data) |
+
+Observed with decision #3, recorded as found, not changed here:
+- The regular-session AAPL chart ended at 14:50 ET because the Yahoo connection stayed open but delivered
+  almost nothing from 14:50 to 16:52 ET (MSFT one update, BTC-USD sparse); the collector reconnected only when
+  the socket dropped at 16:52 ET (`disconnected` → `gap_detected` → `recovered`). The feed status for AAPL was
+  "receiving" at 16:56 ET (post-market updates on the new connection), so the context said `is_stale: false`
+  while the last completed regular-session candle was about 2 h old. Both the capture time and that candle's
+  time were sent in `input_json`.
+- With 120 one-minute candles and a two-day price range in view, the candle bodies in the PNG are only a few
+  pixels tall; the model chose WAIT with probability 0.46 (an unclear-evidence case). Zooming in before asking
+  gives the model larger candles.
+| Display fix | `npm test` after hiding the probability table when none were returned (the 429 row listed long/short/wait as "unavailable") | no rows for a failed request | **24 passed**; browser: decision #2 shows no probability table ✔ |
+
+Test-double checks (constructed responses, not model output): probability matched by value when the array order
+changes; 0.0 kept, missing probability shown as "unavailable"; refusal, unsupported choice, missing answer,
+timeout, HTTP error, missing key and an unexpected exception each get their own status; a key-shaped string in an
+error is redacted; the PNG served by `/api/decisions/{id}/image` is byte-identical to the one sent; an unreadable
+image or no completed candle returns 422 and is recorded without calling the provider; observations unchanged.

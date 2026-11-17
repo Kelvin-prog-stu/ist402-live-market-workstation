@@ -2,9 +2,10 @@
 // selection (symbol, candle, mode) can be cancelled and never shown.
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, detail = null) {
     super(message)
     this.status = status
+    this.detail = detail
   }
 }
 
@@ -35,7 +36,9 @@ export async function postJSON(path, body) {
     } catch {
       /* not JSON */
     }
-    throw new ApiError(res.status, `${res.status}: ${detail}`)
+    // A structured detail ({ message, ... }) stays available to the caller on err.detail.
+    const text = typeof detail === 'object' && detail ? detail.message || JSON.stringify(detail) : detail
+    throw new ApiError(res.status, `${res.status}: ${text}`, detail)
   }
   return res.json()
 }

@@ -52,7 +52,7 @@ live_market_workstation/
 │  ├─ evidence-log.md      curated evidence log (changes, prompts, files, observations, decisions)
 │  ├─ presentation-notes.md  two-minute walk-through and expected questions
 │  └─ evidence/            smoke-test runs, live capture (screenshots, video, evidence.json)
-├─ prompts/           course prompts 01–14 and the Part 4.1 master prompt (00)
+├─ prompts/           course prompts 01–14, the Part 4.1 master prompt (00), activity-3-decision-api.md
 ├─ handoffs/          create-handoff.md, current.md
 ├─ scripts/           dev.py, smoke_test.py, capture_evidence.py, source_manifest.py, services.py
 └─ runtime/           market.sqlite3 (created on first start; git-ignored)
@@ -111,7 +111,8 @@ Replay-only backend (no Yahoo connection, for reviewing recordings): set `LMW_LI
 
 ## Configuration
 
-Copy `.env.example` to `.env` only to change defaults. **No credentials are needed or stored.**
+Copy `.env.example` to `.env` only to change defaults. The live dashboard needs **no credentials**; only the
+optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, never in code or the frontend).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -123,6 +124,8 @@ Copy `.env.example` to `.env` only to change defaults. **No credentials are need
 | `LMW_BACKOFF_INITIAL_S` / `LMW_BACKOFF_MAX_S` | `1` / `30` | reconnect backoff (doubling, ±20% jitter, capped) |
 | `LMW_ADMIN_CONTROLS` | `1` | induced-failure test buttons (accepted from this computer only) |
 | `LMW_ALLOWED_ORIGINS` | localhost:5173/8000 | pages allowed to open the WebSocket |
+| `OPENAI_API_KEY` | not set | Decision API key (In-class Activity 3); `/api/health` shows only `configured: yes/no` |
+| `LMW_DECISION_MODEL` / `LMW_DECISION_TIMEOUT_S` | `gpt-6-luna` / `30` | model for `POST /v1/decisions` (the only one it supports) and the request timeout |
 
 ## Using the dashboard
 
@@ -142,14 +145,25 @@ Copy `.env.example` to `.env` only to change defaults. **No credentials are need
 5. **Induced failure tests:** *Details → Diagnostics & tests* → *Induce upstream outage* (closes the real Yahoo
    socket; reconnects hit an unreachable local port) or *Induce recording failure* (makes SQLite writes fail).
    Both are labelled "induced test" in the feed events.
+6. **Decision API (In-class Activity 3):** below the chart, *Ask about this chart* captures the visible chart as a
+   PNG and sends it through `POST /api/decisions` to OpenAI `POST /v1/decisions`. The model receives the image,
+   a small context object (ticker, interval, last completed candle, `is_stale`, volume status) and the chart
+   limitations; **no candle prices or volumes**. The panel shows the choice (`LONG`/`SHORT`/`WAIT`) with the
+   probability whose value matches it (or "unavailable"), all option probabilities, the exact question sent and
+   the PNG. Answered decisions are marked on their captured candle. Refusals, timeouts and errors keep their own
+   status and are never shown as WAIT. Every press is saved in the SQLite `decisions` table. **No trade is placed.**
+   To change what is asked, edit `backend/app/decisions/question.py` (A: shared instructions, B: choices and
+   their descriptions, C: added choices such as hold/exit). *How a decision request flows* shows the path.
 
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 72 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
-                                      # feed status, hub snapshots, collector failures, replay parity, API/WS, restart
-cd frontend; npm test                 # 17 tests: stale-subscription handling, snapshot/cursor rules, time formatting,
-                                      # keeping a selected candle on screen, inspector refresh during fast replay
+cd backend;  PY -m pytest            # 87 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+                                      # feed status, hub snapshots, collector failures, replay parity, API/WS, restart,
+                                      # Decision API (answer labels, failures, PNG round trip, schema upgrade)
+cd frontend; npm test                 # 24 tests: stale-subscription handling, snapshot/cursor rules, time formatting,
+                                      # keeping a selected candle on screen, inspector refresh during fast replay,
+                                      # decision labels (probability by value, zero, unavailable, failures)
 PY scripts\smoke_test.py              # SmokeTest: real browser + disposable synthetic DB, compares screen with SQLite
 PY scripts\capture_evidence.py --symbol AAPL   # live evidence (US regular session), see docs/verification.md
 PY scripts\make_video.py docs\evidence\live-<stamp>   # 30-60 s captioned highlight + .srt from that capture

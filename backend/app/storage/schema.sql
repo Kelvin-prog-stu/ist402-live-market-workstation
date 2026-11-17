@@ -1,4 +1,4 @@
--- Live Market Workstation schema, version 1.
+-- Live Market Workstation schema, version 2 (v2 adds the decisions table; v1 databases are upgraded in place).
 --
 -- Time units (all UTC integers):
 --   *_ms  milliseconds since 1970-01-01T00:00:00Z  (provider source time)
@@ -92,6 +92,38 @@ CREATE TABLE IF NOT EXISTS feed_events (
 );
 CREATE INDEX IF NOT EXISTS idx_feed_events_at ON feed_events(at_us);
 CREATE INDEX IF NOT EXISTS idx_feed_events_recording ON feed_events(recording_id, event_id);
+
+-- Decision API requests (In-class Activity 3). One row per button press, whatever the outcome.
+-- The model only interprets the captured chart image; a decision never places a trade and never
+-- touches observations. Rows are written once and not updated.
+CREATE TABLE IF NOT EXISTS decisions (
+    decision_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at_us        INTEGER NOT NULL,              -- backend clock when the request finished
+    symbol               TEXT    NOT NULL,
+    timeframe            TEXT    NOT NULL,
+    policy               TEXT,
+    view_mode            TEXT    NOT NULL,              -- live | replay | sample (what the chart showed)
+    cutoff_start_ms      INTEGER,                       -- last completed candle in the capture (marker position)
+    status               TEXT    NOT NULL,              -- answered | refusal | invalid_answer | timeout |
+                                                        -- provider_error | not_configured | invalid_input
+    choice               TEXT,                          -- returned value; NULL unless status = answered
+    choice_probability   REAL,                          -- probability whose value matches choice; NULL = unavailable
+    probabilities_json   TEXT,                          -- probabilities[] exactly as returned
+    confidence           REAL,                          -- separate API field; not the choice probability
+    provider             TEXT    NOT NULL,              -- openai | test-double
+    model                TEXT    NOT NULL,
+    question_json        TEXT    NOT NULL,              -- the question object sent (instructions + choices)
+    context_json         TEXT    NOT NULL,              -- the input_json data sent with the image
+    limitations_text     TEXT    NOT NULL,              -- the input_text chart limitations sent
+    response_json        TEXT,                          -- answers + usage as returned (no credentials)
+    error                TEXT,                          -- short reason for any non-answered status
+    latency_ms           INTEGER,
+    image_png            BLOB,                          -- the exact PNG sent to the model
+    image_sha256         TEXT,
+    image_width          INTEGER,
+    image_height         INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_decisions_symbol ON decisions(symbol, timeframe, decision_id);
 
 -- Human-readable view used in evidence queries.
 CREATE VIEW IF NOT EXISTS observations_readable AS

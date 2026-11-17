@@ -58,7 +58,14 @@ def init_db(path: Path | str) -> dict:
             conn.execute("INSERT OR REPLACE INTO schema_info(key, value) VALUES ('created_at_us', ?)",
                          (str(now_us()),))
             conn.execute("COMMIT")
-        # Future migrations go here: if existing < SCHEMA_VERSION, apply each step in order.
+        elif existing < SCHEMA_VERSION:
+            # v1 -> v2 only adds the decisions table, which the script above has just created.
+            # Existing tables and rows are untouched.
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("UPDATE schema_info SET value = ? WHERE key = 'schema_version'", (str(SCHEMA_VERSION),))
+            conn.execute("INSERT OR REPLACE INTO schema_info(key, value) VALUES (?, ?)",
+                         (f"upgraded_to_v{SCHEMA_VERSION}_at_us", str(now_us())))
+            conn.execute("COMMIT")
         counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
                   for t in ("recordings", "connections", "observations", "feed_events")}
         return {"path": str(Path(path).resolve()), "schema_version": SCHEMA_VERSION,

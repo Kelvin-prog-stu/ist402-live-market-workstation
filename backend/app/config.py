@@ -74,6 +74,10 @@ class Settings:
     live_memory_days: int
     allowed_origins: tuple[str, ...]
     thresholds: Thresholds = field(default_factory=Thresholds)
+    # Decision API (In-class Activity 3). The key itself is never stored in Settings: the OpenAI
+    # client reads OPENAI_API_KEY from the environment (.env), and health reports only yes/no.
+    decision_model: str = "gpt-6-luna"
+    decision_timeout_s: float = 30.0
 
     def public_dict(self) -> dict:
         data = asdict(self)
@@ -120,4 +124,6 @@ def load_settings() -> Settings:
         live_memory_days=int(os.environ.get("LMW_LIVE_MEMORY_DAYS", "7")),
         allowed_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
         thresholds=thresholds,
+        decision_model=os.environ.get("LMW_DECISION_MODEL", "gpt-6-luna").strip() or "gpt-6-luna",
+        decision_timeout_s=_float("LMW_DECISION_TIMEOUT_S", 30.0),
     )

@@ -51,6 +51,18 @@
           :decimals="decimals"
           :timeframe="timeframe"
         />
+        <DecisionPanel
+          :current="decision.current"
+          :history="decision.list"
+          :busy="decision.busy"
+          :error="decision.error"
+          :config="decision.config"
+          :can-ask="canAskDecision"
+          :disabled-reason="askDisabledReason"
+          :tz="tz"
+          @ask="askDecision"
+          @select="decision.current = $event"
+        />
       </main>
 
       <CandleInspector
@@ -119,13 +131,14 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import BottomPanels from './components/BottomPanels.vue'
 import CandleInspector from './components/CandleInspector.vue'
+import DecisionPanel from './components/DecisionPanel.vue'
 import ChartPanel from './components/ChartPanel.vue'
 import EvidenceDialog from './components/EvidenceDialog.vue'
 import MarketHeader from './components/MarketHeader.vue'
 import ReplayBar from './components/ReplayBar.vue'
 import SelectedTable from './components/SelectedTable.vue'
 import Watchlist from './components/Watchlist.vue'
-import { getJSON } from './lib/api.js'
+import { ApiError, getJSON, postJSON } from './lib/api.js'
 import { ET } from './lib/format.js'
 import { applyCandles, applySnapshot, createView, isCurrent, nextSub, sortedCandles, updateOffset } from './lib/protocol.js'
 import { createRefresher } from './lib/refresher.js'
@@ -162,6 +175,7 @@ const atLatest = ref(true)
 const evidenceObs = ref(null)
 const chartPanel = ref(null)
 const inspect = reactive({ data: null, loading: false, error: null })
+const decision = reactive({ current: null, list: [], busy: false, error: null, config: null })
 
 let socket = null
 let inspectAbort = null
@@ -312,6 +326,7 @@ function onMessage(msg) {
       lastContext = contextKey()
       chartPanel.value?.setAll(sortedCandles(view), { keepRange: same })
       refreshLatest()
+      if (!same) loadDecisions()
       lastObs.value = msg.last_obs
       if (msg.feed) feed.value = msg.feed
       if (msg.replay) replay.value = msg.replay
@@ -364,6 +379,80 @@ function onMessage(msg) {
       if (isCurrent(view, msg)) loading.value = false
       break
   }
+}
+
+// --------------------------------------------------------------- decision API
+// In-class Activity 3: capture the visible chart, send it to POST /api/decisions, show the answer.
+const canAskDecision = computed(() => !loading.value && candleCount.value > 0 && !decision.busy)
+const askDisabledReason = computed(() => (loading.value ? 'Waiting for the chart to load.'
+  : candleCount.value ? '' : 'No candles on the chart yet.'))
+
+async function loadDecisions() {
+  const sym = symbol.value
+  const tf = timeframe.value
+  if (!sym) return
+  chartPanel.value?.setDecisions([]) // never show another view's markers while loading
+  try {
+    const rows = await getJSON(`/api/decisions?symbol=${encodeURIComponent(sym)}&timeframe=${tf}&limit=50`)
+    if (sym !== symbol.value || tf !== timeframe.value) return
+    decision.list = rows
+    if (!decision.current || decision.current.symbol !== sym || decision.current.timeframe !== tf) decision.current = rows[0] || null
+    chartPanel.value?.setDecisions(rows)
+  } catch {
+    /* the panel stays empty; asking still works */
+  }
+}
+
+async function askDecision() {
+  const facts = chartPanel.value?.visibleFacts()
+  if (!facts) return
+  decision.busy = true
+  decision.error = null
+  const sym = view.symbol
+  const tf = view.timeframe
+  try {
+    const shot = await chartPanel.value.capture()
+    const body = {
+      image: shot.dataUrl,
+      symbol: sym,
+      timeframe: tf,
+      policy: view.policy,
+      view_mode: view.mode,
+      capture_time_ms: Math.round(view.mode === 'replay' && replay.value ? replay.value.clock_us / 1000 : serverNow.value),
+      cutoff_start_ms: facts.cutoff?.meta.start_ms ?? null,
+      cutoff_end_ms: facts.cutoff?.meta.end_ms ?? null,
+      forming_start_ms: facts.forming?.meta.start_ms ?? null,
+      completed_visible: facts.completedVisible,
+      feed_state: view.mode === 'replay' ? replay.value?.feed?.state ?? null : ages.value.state,
+    }
+    let result
+    try {
+      result = await postJSON('/api/decisions', body)
+    } catch (err) {
+      // 422: the capture was recorded but not sent; show the stored row and what to recapture.
+      if (err instanceof ApiError && err.status === 422 && err.detail?.decision) {
+        result = err.detail.decision
+        decision.error = err.detail.message
+      } else {
+        throw err
+      }
+    }
+    if (sym === symbol.value && tf === timeframe.value) {
+      decision.current = result
+      decision.list = [result, ...decision.list.filter((d) => d.decision_id !== result.decision_id)]
+      chartPanel.value?.setDecisions(decision.list)
+    }
+  } catch (err) {
+    decision.error = `Decision request failed: ${err.message}`
+  } finally {
+    decision.busy = false
+  }
+}
+
+async function loadDecisionConfig() {
+  try {
+    decision.config = (await getJSON('/api/health')).decisions || null
+  } catch { /* shown as "checking…" */ }
 }
 
 // ----------------------------------------------------------------- inspector
@@ -520,6 +609,7 @@ onMounted(async () => {
           notice.value = null
         } catch { /* keep notice */ }
       }
+      if (!decision.config) loadDecisionConfig()
       resubscribe()
     },
     onState: (s) => {
@@ -531,6 +621,7 @@ onMounted(async () => {
   })
   socket.connect()
   loadRecentObs()
+  loadDecisionConfig()
   try {
     const ev = await getJSON('/api/feed/events?limit=100')
     events.value = ev.events

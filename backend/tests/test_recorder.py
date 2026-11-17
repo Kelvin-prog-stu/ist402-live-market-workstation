@@ -3,6 +3,7 @@
 import hashlib
 import json
 
+from app import SCHEMA_VERSION
 from app.aggregation.book import build_book
 from app.instruments import get_instrument
 from app.provider.fixture import fixture_frame
@@ -89,7 +90,7 @@ def test_rows_are_append_only_and_survive_a_restart(db_path):
     conn = connect(db_path, readonly=True)  # "restart": a new process would open the same file
     try:
         assert rows(conn) == after
-        assert conn.execute("SELECT value FROM schema_info WHERE key='schema_version'").fetchone()[0] == "1"
+        assert conn.execute("SELECT value FROM schema_info WHERE key='schema_version'").fetchone()[0] == str(SCHEMA_VERSION)
     finally:
         conn.close()
 

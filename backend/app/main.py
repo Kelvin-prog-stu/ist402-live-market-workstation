@@ -41,8 +41,12 @@ class DashboardFiles(StaticFiles):
 
 
 def create_app(settings: Settings | None = None, *, stream_factory=None, normalizer=None, provider: str = "yahoo",
-               client_library: str | None = None, provenance: str = "live_stream") -> FastAPI:
+               client_library: str | None = None, provenance: str = "live_stream",
+               decision_provider=None) -> FastAPI:
     settings = settings or load_settings()
+    if decision_provider is None:
+        from .decisions.provider import OpenAIDecisions
+        decision_provider = OpenAIDecisions()
     instruments = {s: get_instrument(s) for s in settings.symbols}
 
     @asynccontextmanager
@@ -66,6 +70,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
         finally:
             reader.close()
         app.state.settings = settings
+        app.state.decision_provider = decision_provider
         app.state.feed = feed
         app.state.hub = hub
         app.state.collector = None

@@ -73,5 +73,8 @@ defineExpose({
   setAll: (candles, opts) => { if (adapter) adapter.tz = props.tz; adapter?.setAll(candles, opts) },
   applyChanged: (changed, removed, all) => adapter?.applyChanged(changed, removed, all),
   select: (start) => adapter?.select(start),
+  setDecisions: (list) => adapter?.setDecisions(list),
+  visibleFacts: () => adapter?.visibleFacts() ?? null,
+  capture: () => adapter?.capture() ?? Promise.resolve(null),
 })
 </script>

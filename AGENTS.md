@@ -38,6 +38,7 @@ backend/app/aggregation/  SymbolBook (1-minute candles + volume), rollup (5m/15m
 backend/app/live/         FeedState (status machine), Collector (one upstream connection), LiveHub (fan-out)
 backend/app/replay/       ReplaySession (controlled clock over recorded arrivals)
 backend/app/api/          FastAPI REST routes and the /ws WebSocket protocol (thin)
+backend/app/decisions/    Decision API (Activity 3): question.py (what is asked), provider.py (OpenAI), service.py
 backend/app/calendars.py  NYSE regular session, holidays/early closes (official 2026-2028 list), DST
 frontend/src/             Vue 3 + Lightweight Charts 5.2.1 dashboard (App.vue orchestrates; lib/ is pure logic)
 scripts/                  dev.py, smoke_test.py, capture_evidence.py, make_video.py, finalize_report.py,
@@ -51,7 +52,7 @@ report.md, AI-USE.md      Canvas report (the only file uploaded) and the tool/mo
 
 | Check | Command |
 | --- | --- |
-| Backend tests (72) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
+| Backend tests (87) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
 | Frontend tests | `cd frontend && npm test` |
 | Frontend build | `cd frontend && npm run build` |
 | SmokeTest | `<venv>\Scripts\python.exe scripts\smoke_test.py` |
@@ -108,3 +109,13 @@ Streaming and replay
 - Replay releases rows in `obs_id` order when the replay clock reaches their recorded receipt time; source time
   decides candle membership. Replay reads through `query_only` connections and never writes.
 - Induced-failure controls stay localhost-only, labelled "induced" in feed events, and never alter stored rows.
+
+Decision API (In-class Activity 3)
+- The model receives the chart PNG, the context object and the limitations text; never arrays of candle values.
+- Every button press is one `decisions` row (written once), including failures. With live collection on, the row
+  is written through `Collector.write` (the single SQLite writer thread), never a second write connection. Decisions never touch
+  `observations` and never place or simulate a trade.
+- Label = returned `choice` + the probability whose `value` matches it, or "unavailable"; never the `confidence`
+  field. Refusal, invalid answer, timeout, provider error, not configured and invalid input are never shown as WAIT.
+- `OPENAI_API_KEY` lives only in `.env`; health and stored errors report "configured: yes/no" and redact key text.
+- Change the question only in `app/decisions/question.py`, keeping instructions and choice descriptions consistent.

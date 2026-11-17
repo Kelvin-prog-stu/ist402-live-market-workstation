@@ -7,3 +7,4 @@ websockets==17.4              # used by yfinance for the upstream connection
 protobuf==7.36.2              # decodes Yahoo PricingData messages
 python-dotenv==1.2.4          # optional local .env loading
 tzdata==2026.6                # IANA time zones for zoneinfo (needed on Windows)
+openai==3.53.0                # Decision API client (POST /v1/decisions); key read from OPENAI_API_KEY in .env

@@ -15,6 +15,7 @@ import {
   createChart,
   createSeriesMarkers,
 } from 'lightweight-charts'
+import { decisionMarker } from './decision.js'
 import { fmtDate, fmtTime } from './format.js'
 
 function css(name, fallback) {
@@ -66,6 +67,8 @@ export class ChartAdapter {
     this.byStart = new Map()
     this.data = []
     this.selected = null
+    this.decisions = []
+    this.hideOverlays = false // true while capturing a PNG for the Decision API
     this.chart = createChart(el, {
       autoSize: true,
       layout: {
@@ -225,11 +228,52 @@ export class ChartAdapter {
     if (last && !last.meta.complete) {
       m.push({ time: last.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'square', text: 'forming' })
     }
-    if (this.selected != null && this.byStart.has(this.selected)) {
+    if (!this.hideOverlays) {
+      // Earlier answers are drawn on their captured candle, but never shown to the model in a new capture.
+      for (const d of this.decisions) {
+        const mk = decisionMarker(d, this.p)
+        if (mk && this.byStart.has(d.cutoff_start_ms)) m.push(mk)
+      }
+    }
+    if (!this.hideOverlays && this.selected != null && this.byStart.has(this.selected)) {
       m.push({ time: this.selected / 1000, position: 'aboveBar', color: this.p.accent, shape: 'arrowDown', text: 'pinned' })
     }
     m.sort((a, b) => a.time - b.time)
     this.markers.setMarkers(m)
+  }
+
+  setDecisions(list) {
+    this.decisions = list || []
+    this._markers()
+  }
+
+  // What the visible chart shows: the last completed candle (the cutoff), a visible forming candle,
+  // and how many completed candles are on screen. These facts go with the PNG as context.
+  visibleFacts() {
+    const r = this.chart.timeScale().getVisibleLogicalRange()
+    if (!r || !this.data.length) return { cutoff: null, forming: null, completedVisible: 0 }
+    const from = Math.max(0, Math.ceil(r.from))
+    const to = Math.min(this.data.length - 1, Math.floor(r.to))
+    const shown = from <= to ? this.data.slice(from, to + 1) : []
+    const completed = shown.filter((c) => c.meta.complete)
+    const formingBar = shown.find((c) => !c.meta.complete) || null
+    return { cutoff: completed.at(-1) || null, forming: formingBar, completedVisible: completed.length }
+  }
+
+  // PNG of the chart only (both panes, axes and the library's attribution). Decision and pinned
+  // markers and the crosshair are hidden for the capture so the model sees the market data alone.
+  async capture() {
+    this.hideOverlays = true
+    this._markers()
+    this.chart.clearCrosshairPosition()
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const canvas = this.chart.takeScreenshot()
+      return { dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
+    } finally {
+      this.hideOverlays = false
+      this._markers()
+    }
   }
 
   _atLatest(range) {

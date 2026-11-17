@@ -119,6 +119,7 @@ selected candle into view), `refresher.test.js` (inspector refresh keeps up with
 | 20261111T180345Z | 10 passed | digest `f882d374…` (adds the throttled inspector refresh; code of the fourth live capture) |
 | 20261111T181007Z | 10 passed | digest `6f4ca423…` (corrected "no rows added" check in the capture script); the code of the submitted live capture (§7) |
 | 20261111T184022Z | 10 passed | final code (digest `02e96773…`; differs from the live capture's code only in `backend/tests/test_collector.py`, §9) |
+| 20261117T184054Z | 10 passed | laptop clone of `f297876` (same digest `02e96773…`), venv Python 3.12.10, Node v26.13.1; same day: backend 72 passed, frontend 17 passed |
 
 Checks: header upstream state; CSV close 101/volume 850; inspector high 104.50 and volume 15 after the late row;
 late row #7 listed and tagged; SQLite recomputation (separate process) = screen; evidence dialog = `show-obs 7`;

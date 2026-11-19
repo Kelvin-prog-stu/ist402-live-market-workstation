@@ -1,0 +1,76 @@
+{
+  "ran_at_utc": "20261119T192514Z",
+  "url": "http://127.0.0.1:5173",
+  "browser": "msedge",
+  "note": "Real model calls: Claude (chat) and OpenAI Decisions (assessments) on recorded AAPL replay data.",
+  "turns": [
+    {
+      "question": "What does WAIT mean in this app?",
+      "status": 502,
+      "screenshot": "01-rule-question.png",
+      "reply": {
+        "detail": {
+          "message": "BabyBot could not answer: BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011ChCqPHobeUz3eZZQEoCq6'}",
+          "decision": null
+        }
+      },
+      "tools": null,
+      "tool_results": null,
+      "decision_id": null,
+      "earlier_assessments": null,
+      "conversation_id": null,
+      "model": null,
+      "usage": null,
+      "panel_label": "WAIT (probability: 0.46)"
+    },
+    {
+      "question": "Run the decision on the chart I'm looking at. What do you recommend?",
+      "status": 502,
+      "screenshot": "02-assessment.png",
+      "reply": {
+        "detail": {
+          "message": "BabyBot could not answer: BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011ChCqPPqkBNXMeNfmhqBS1'}",
+          "decision": null
+        }
+      },
+      "tools": null,
+      "tool_results": null,
+      "decision_id": null,
+      "earlier_assessments": null,
+      "conversation_id": null,
+      "model": null,
+      "usage": null,
+      "panel_label": "WAIT (probability: 0.46)"
+    }
+  ],
+  "checks": [
+    {
+      "check": "Q1: only read_decision_rules ran",
+      "result": "FAIL",
+      "expected": [
+        "read_decision_rules"
+      ],
+      "observed": []
+    },
+    {
+      "check": "Q1: no assessment was requested",
+      "result": "PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "check": "Q2: assess_chart ran",
+      "result": "FAIL",
+      "expected": ">= 1 assess_chart call",
+      "observed": []
+    },
+    {
+      "check": "BabyBot check ran to completion",
+      "result": "FAIL",
+      "expected": "no exception",
+      "observed": "TimeoutError: Page.wait_for_function: Timeout 15000ms exceeded."
+    }
+  ],
+  "passed": 1,
+  "failed": 3
+}

@@ -139,9 +139,15 @@ select {
 .wl-item.tone-bad .wl-state { color: #ff9c9c; }
 
 /* ---------------------------------------------------------------- workspace */
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .workspace.has-drawer { grid-template-columns: minmax(0, 1fr) minmax(380px, 30vw); }
-.chart-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.workspace.has-chat { grid-template-columns: minmax(0, 1fr) minmax(320px, 26vw); }
+.workspace.has-drawer.has-chat { grid-template-columns: minmax(0, 1fr) minmax(340px, 26vw) minmax(320px, 24vw); }
+.col-actions { display: flex; gap: 8px; margin: 8px 14px; }
+/* The chart column scrolls inside its grid row (chart, candle table, Decision API panel) so it never covers the
+   replay bar below it. */
+.chart-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow-y: auto; }
+.chart-col > .chart-panel { flex: 1 0 auto; }
 .chart-panel { position: relative; flex: 1; min-height: 300px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .legend {
   position: absolute; top: 0; left: 0; right: 0; height: 28px; z-index: 3; display: flex; gap: 14px; align-items: center;
@@ -261,7 +267,7 @@ dialog.evidence::backdrop { background: rgba(5, 6, 8, 0.65); }
 @media (max-width: 1100px) {
   .mh { grid-template-columns: 1fr; }
   .mh-status { justify-content: flex-start; }
-  .workspace.has-drawer { grid-template-columns: 1fr; grid-template-rows: minmax(360px, 1fr) auto; }
+  .workspace.has-drawer, .workspace.has-chat, .workspace.has-drawer.has-chat { grid-template-columns: 1fr; grid-template-rows: auto; }
   .inspector { border-left: 0; border-top: 1px solid var(--line-2); max-height: 60vh; }
   .app { height: auto; }
   .chart-panel { min-height: 420px; }

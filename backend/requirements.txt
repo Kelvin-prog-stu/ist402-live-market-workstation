@@ -8,3 +8,4 @@ protobuf==7.36.2              # decodes Yahoo PricingData messages
 python-dotenv==1.2.4          # optional local .env loading
 tzdata==2026.6                # IANA time zones for zoneinfo (needed on Windows)
 openai==3.53.0                # Decision API client (POST /v1/decisions); key read from OPENAI_API_KEY in .env
+anthropic==2.10.0            # BabyBot chat agent (Claude Messages API + tool runner); key from ANTHROPIC_API_KEY in .env

@@ -126,6 +126,8 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
 | `LMW_ADMIN_CONTROLS` | `1` | induced-failure test buttons (accepted from this computer only) |
 | `LMW_ALLOWED_ORIGINS` | localhost:5173/8000 | pages allowed to open the WebSocket |
 | `OPENAI_API_KEY` | not set | Decision API key (In-class Activity 3); `/api/health` shows only `configured: yes/no` |
+| `ANTHROPIC_API_KEY` | not set | BabyBot chat model key (In-class Activity 4); `/api/health` shows only `configured: yes/no` |
+| `LMW_AGENT_MODEL` / `LMW_AGENT_TIMEOUT_S` | `claude-sonnet-5-5` / `60` | BabyBot's Claude model and per-call timeout |
 | `LMW_DECISION_MODEL` / `LMW_DECISION_TIMEOUT_S` | `gpt-6-luna` / `30` | model for `POST /v1/decisions` (the only one it supports) and the request timeout |
 
 ## Using the dashboard
@@ -155,13 +157,39 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
    status and are never shown as WAIT. Every press is saved in the SQLite `decisions` table. **No trade is placed.**
    To change what is asked, edit `backend/app/decisions/question.py` (A: shared instructions, B: choices and
    their descriptions, C: added choices such as hold/exit). *How a decision request flows* shows the path.
+7. **Chart assistant · BabyBot (In-class Activity 4):** the panel on the right is a chat agent (Claude,
+   `claude-sonnet-5-5`) with two tools: `read_decision_rules` (the LONG/SHORT/WAIT rules from
+   `backend/app/decisions/question.py`) and `assess_chart` (one Decision API request for the chart on screen,
+   the same flow and row as *Ask about this chart*). The chart is captured when a message is sent; it goes to
+   the Decision API only if BabyBot calls `assess_chart`, and BabyBot itself never sees the image. Each reply has
+   an expandable *Tool calls* record with the returned results. An assessment updates the Decision API panel and
+   the chart marker from the same decision row, unless the chart changed while waiting. Unclear requests such as
+   "Should I wait?" get a clarifying question instead of a tool call. **History** is kept in backend RAM per
+   conversation ID: the next message retrieves it (earlier messages, tool results and assessments of the same
+   ticker and data mode), *New chat* or a page reload starts a new conversation, and a backend restart clears
+   all conversations. Decision rows stay in SQLite. Analysis only; no orders.
+8. **Watchlist agents (In-class Activity 5):** *Watchlist agents →* below the chart. Pick a replay cutoff (a
+   recorded UTC minute), a minimum close rise and a candidate limit. *Run once* freezes the watchlist at that
+   cutoff (for each ticker the two one-minute bars completed before it, from observations received by then,
+   plus the chart image rendered by the dashboard; status ready / stale / missing; capture ID such as
+   `AAPL-20261119T1938Z`; stored once in `watchlist_captures` and never changed), then a **Scanner Agent**
+   (`read_watchlist`, `submit_shortlist`) selects charts whose second close exceeds the first by more than the
+   minimum rise. The backend validates the shortlist (ticker, capture ID, ready, condition, duplicates, limit)
+   and runs a **Decision Agent** (`read_decision_rules`, then `assess_chart` on that capture's saved image) for
+   each accepted candidate. *Start* repeats at successive minutes with the interval, maximum cycles and session
+   call limit from *Monitor settings* (agent model requests and Decision API calls both count); *Stop* starts
+   no new work and labels a result still in flight as late. The table, chart panel and activity log show the
+   evidence, each tool result beside its own chart, and rejected, failed, duplicate and late results.
+   Sessions are kept in backend RAM; captures and decision rows are in SQLite. Analysis only; no positions.
 
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 91 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+cd backend;  PY -m pytest            # 114 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
                                       # feed status, hub snapshots, collector failures, replay parity, API/WS, restart,
-                                      # Decision API (answer labels, failures, PNG round trip, schema upgrade)
+                                      # Decision API (answer labels, failures, PNG round trip, schema upgrade),
+                                      # BabyBot (tool routing, CTX/history, New chat, failures; scripted model),
+                                      # watchlist agents (evidence, validation, stop, limits, duplicates)
 cd frontend; npm test                 # 24 tests: stale-subscription handling, snapshot/cursor rules, time formatting,
                                       # keeping a selected candle on screen, inspector refresh during fast replay,
                                       # decision labels (probability by value, zero, unavailable, failures)

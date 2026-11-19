@@ -81,6 +81,9 @@ class Settings:
     # client reads OPENAI_API_KEY from the environment (.env), and health reports only yes/no.
     decision_model: str = "gpt-6-luna"
     decision_timeout_s: float = 30.0
+    # BabyBot chat agent (In-class Activity 4): Claude via ANTHROPIC_API_KEY in .env (never stored here).
+    agent_model: str = "claude-sonnet-5-5"
+    agent_timeout_s: float = 60.0
 
     def public_dict(self) -> dict:
         data = asdict(self)
@@ -132,4 +135,6 @@ def load_settings() -> Settings:
         thresholds=thresholds,
         decision_model=os.environ.get("LMW_DECISION_MODEL", "gpt-6-luna").strip() or "gpt-6-luna",
         decision_timeout_s=_float("LMW_DECISION_TIMEOUT_S", 30.0),
+        agent_model=os.environ.get("LMW_AGENT_MODEL", "claude-sonnet-5-5").strip() or "claude-sonnet-5-5",
+        agent_timeout_s=_float("LMW_AGENT_TIMEOUT_S", 60.0),
     )

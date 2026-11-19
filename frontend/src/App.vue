@@ -24,7 +24,7 @@
     <Watchlist :instruments="instruments" :feed="feed" :symbol="symbol" :mode="mode" :now="serverNow"
       @select="changeSymbol" />
 
-    <div class="workspace" :class="{ 'has-drawer': selectedStart != null }">
+    <div class="workspace" :class="{ 'has-drawer': selectedStart != null, 'has-chat': chat.open }">
       <main class="chart-col" aria-label="Chart">
         <ChartPanel
           id="chart"
@@ -63,6 +63,10 @@
           @ask="askDecision"
           @select="decision.current = $event"
         />
+        <div class="col-actions">
+          <button v-if="!chat.open" type="button" class="btn sm" @click="chat.open = true">Open chart assistant (BabyBot)</button>
+          <button type="button" class="btn sm" @click="watchlistOpen = true">Watchlist agents →</button>
+        </div>
       </main>
 
       <CandleInspector
@@ -79,6 +83,16 @@
         @show-obs="evidenceObs = $event"
         @replay-interval="replayInterval"
         @drill="drillToMinute"
+      />
+
+      <ChatPanel
+        v-if="chat.open"
+        :messages="chat.messages"
+        :busy="chat.busy"
+        :config="chat.config"
+        @send="sendChat"
+        @new-chat="newChat"
+        @close="chat.open = false"
       />
     </div>
 
@@ -120,6 +134,7 @@
       </span>
     </footer>
 
+    <WatchlistAgents v-if="watchlistOpen" @close="watchlistOpen = false" />
     <EvidenceDialog v-if="evidenceObs != null" :obs-id="evidenceObs" :tz="tz" @close="evidenceObs = null" />
     <div v-if="notice" class="toast" role="alert">
       {{ notice }} <button class="btn ghost sm" @click="notice = null">Dismiss</button>
@@ -131,6 +146,8 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import BottomPanels from './components/BottomPanels.vue'
 import CandleInspector from './components/CandleInspector.vue'
+import ChatPanel from './components/ChatPanel.vue'
+import WatchlistAgents from './components/WatchlistAgents.vue'
 import DecisionPanel from './components/DecisionPanel.vue'
 import ChartPanel from './components/ChartPanel.vue'
 import EvidenceDialog from './components/EvidenceDialog.vue'
@@ -403,28 +420,45 @@ async function loadDecisions() {
   }
 }
 
-async function askDecision() {
+// Capture the visible chart and the facts the backend needs. Shared by the Decision API button and BabyBot,
+// so both send the same snapshot fields. Returns null when no chart is on screen.
+async function captureSnapshot() {
   const facts = chartPanel.value?.visibleFacts()
-  if (!facts) return
+  if (!facts || !candleCount.value) return null
+  const shot = await chartPanel.value.capture()
+  if (!shot) return null
+  return {
+    image: shot.dataUrl,
+    symbol: view.symbol,
+    timeframe: view.timeframe,
+    policy: view.policy,
+    view_mode: view.mode,
+    capture_time_ms: Math.round(view.mode === 'replay' && replay.value ? replay.value.clock_us / 1000 : serverNow.value),
+    cutoff_start_ms: facts.cutoff?.meta.start_ms ?? null,
+    cutoff_end_ms: facts.cutoff?.meta.end_ms ?? null,
+    forming_start_ms: facts.forming?.meta.start_ms ?? null,
+    completed_visible: facts.completedVisible,
+    feed_state: view.mode === 'replay' ? replay.value?.feed?.state ?? null : ages.value.state,
+  }
+}
+
+// Show a decision row on the panel and chart only if the chart is still the one it was captured from.
+// Returns false for a delayed result that belongs to another ticker, interval, session or data mode.
+function applyDecision(row, key) {
+  if (!row || key !== contextKey()) return false
+  decision.current = row
+  decision.list = [row, ...decision.list.filter((d) => d.decision_id !== row.decision_id)]
+  chartPanel.value?.setDecisions(decision.list)
+  return true
+}
+
+async function askDecision() {
   decision.busy = true
   decision.error = null
-  const sym = view.symbol
-  const tf = view.timeframe
+  const key = contextKey()
   try {
-    const shot = await chartPanel.value.capture()
-    const body = {
-      image: shot.dataUrl,
-      symbol: sym,
-      timeframe: tf,
-      policy: view.policy,
-      view_mode: view.mode,
-      capture_time_ms: Math.round(view.mode === 'replay' && replay.value ? replay.value.clock_us / 1000 : serverNow.value),
-      cutoff_start_ms: facts.cutoff?.meta.start_ms ?? null,
-      cutoff_end_ms: facts.cutoff?.meta.end_ms ?? null,
-      forming_start_ms: facts.forming?.meta.start_ms ?? null,
-      completed_visible: facts.completedVisible,
-      feed_state: view.mode === 'replay' ? replay.value?.feed?.state ?? null : ages.value.state,
-    }
+    const body = await captureSnapshot()
+    if (!body) return
     let result
     try {
       result = await postJSON('/api/decisions', body)
@@ -437,11 +471,7 @@ async function askDecision() {
         throw err
       }
     }
-    if (sym === symbol.value && tf === timeframe.value) {
-      decision.current = result
-      decision.list = [result, ...decision.list.filter((d) => d.decision_id !== result.decision_id)]
-      chartPanel.value?.setDecisions(decision.list)
-    }
+    applyDecision(result, key)
   } catch (err) {
     decision.error = `Decision request failed: ${err.message}`
   } finally {
@@ -449,9 +479,60 @@ async function askDecision() {
   }
 }
 
+// ------------------------------------------------------------------ BabyBot chat
+// In-class Activity 4. The conversation ID lives only in this page: a reload or New chat starts a new
+// conversation, and the backend keeps each conversation's history in RAM.
+function newConversationId() {
+  return (crypto.randomUUID?.() || `c${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+}
+
+const watchlistOpen = ref(false) // In-class Activity 5 view (the live chart keeps running underneath)
+const chat = reactive({ open: true, id: newConversationId(), messages: [], busy: false, config: null })
+let chatSeq = 0
+
+function chartLabel(snap) {
+  if (!snap) return 'no chart captured'
+  const t = new Date(snap.capture_time_ms).toISOString().replace('T', ' ').slice(0, 19)
+  return `${snap.symbol} · ${snap.timeframe} · ${snap.view_mode} · ${t} UTC`
+}
+
+async function sendChat(text) {
+  if (chat.busy) return
+  chat.busy = true
+  const conversationId = chat.id
+  const key = contextKey()
+  let snapshot = null
+  try {
+    snapshot = await captureSnapshot() // captured when the message is sent; sent to OpenAI only if assess_chart runs
+  } catch { /* the backend tells BabyBot that no chart was captured */ }
+  chat.messages.push({ id: ++chatSeq, role: 'user', text, chartLabel: chartLabel(snapshot) })
+  try {
+    const r = await postJSON('/api/chat', { conversation_id: conversationId, message: text, snapshot })
+    if (conversationId !== chat.id) return // New chat was pressed while waiting
+    const stale = r.decision ? !applyDecision(r.decision, key) : false
+    chat.messages.push({ id: ++chatSeq, role: 'assistant', text: r.reply || '(no text)', tools: r.tool_calls || [],
+      decision: r.decision, stale })
+  } catch (err) {
+    if (conversationId !== chat.id) return
+    const d = err instanceof ApiError ? err.detail : null
+    if (d?.decision) applyDecision(d.decision, key)
+    chat.messages.push({ id: ++chatSeq, role: 'error', text: err.message })
+  } finally {
+    if (conversationId === chat.id) chat.busy = false
+  }
+}
+
+function newChat() {
+  chat.id = newConversationId()
+  chat.messages = []
+  chat.busy = false
+}
+
 async function loadDecisionConfig() {
   try {
-    decision.config = (await getJSON('/api/health')).decisions || null
+    const h = await getJSON('/api/health')
+    decision.config = h.decisions || null
+    chat.config = h.chat || null
   } catch { /* shown as "checking…" */ }
 }
 

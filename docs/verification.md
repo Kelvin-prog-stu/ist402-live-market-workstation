@@ -300,3 +300,58 @@ silence, threshold) and reconnects through the normal backoff path. No rows are 
 | SmokeTest | `PY scripts\smoke_test.py` | 10/10 | **10 passed** (`20261117T220151Z`) ✔ |
 | Real feed, no false trigger | live backend (BTC-USD watched, so the watchdog is active), polled `/api/status` and `/api/feed/events` every 15 s from 22:01:30 to 22:04:54 UTC | same connection, frames rising, no `silent_connection` | connection 31 throughout, frames 46 → 204, 0 events ✔ |
 | Real silent socket | needs Yahoo to go silent again | `silent_connection` within ~90 s, then reconnect | **not reproduced** (cannot be induced on the real stream); covered by the scripted test |
+
+## 13. BabyBot chart assistant (In-class Activity 4) — 2026-11-19, laptop
+
+Chat model: **Claude** (`claude-sonnet-5-5`, SDK `anthropic==2.10.0` + `docstring_parser==0.18.0`), chosen by the
+student instead of the course's OpenAI Agents SDK. `assess_chart` uses the Activity 3 OpenAI Decision API flow
+(`decisions/flow.py`, shared with *Ask about this chart*). History: backend RAM per conversation ID.
+
+| Check | Command | Expected | Observed (2026-11-19, ~14:30 ET) |
+| --- | --- | --- | --- |
+| CHECK: course pins | `pip install openai-agents==0.24.0 openai==3.52.0 --dry-run`; wheel metadata | compatible | **conflict**: openai-agents 0.24.0 requires `websockets<17` → would downgrade 17.4 → 16.1.1 and openai 3.53.0 → 3.52.0 (0.25.0 allows `<18`). Not installed; student chose Claude |
+| Install | `pip install anthropic==2.10.0` (approved) | 2 packages, no downgrades | anthropic 2.10.0, docstring_parser 0.18.0; websockets 17.4, openai 3.53.0 unchanged ✔ |
+| VERIFY | `PY -c "from anthropic import Anthropic, beta_tool"`; `pip check` | import works, no conflicts | 2.10.0, `tool_runner` present; "No broken requirements found." (before and after) ✔ |
+| Backend tests | `cd backend; PY -m pytest` | all pass | **101 passed** (10 in `test_agent.py`, scripted fake model + fake Decision API) ✔ |
+| Frontend tests + build | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
+| No chat key | running app, message sent before `ANTHROPIC_API_KEY` was set | clear error, nothing saved | panel "ANTHROPIC_API_KEY not set"; message → "503: ANTHROPIC_API_KEY is not set in the project .env file" ✔ |
+| Live check, run 1 | `PY scripts\babybot_check.py` (`babybot/20261119T192408Z`) | 3 questions + New chat + ambiguity + failure | **failed before any question**: the Decision API and chat panels made the chart column overflow its grid row and cover the replay bar ("Last hour" not clickable). Fixed: `.chart-col` scrolls inside its row, `.workspace` clips, chat panel fills its column |
+| Live check, run 2 | same (`babybot/20261119T192514Z`) | same | **failed**: Anthropic HTTP 400 "Your credit balance is too low to access the Anthropic API" on Q1 and Q2 (key accepted; app showed the 502 message and kept the history unchanged ✔). Second replay seek timed out: the newest recording was 3 min long; the script now uses the AAPL recording with the most data and reports HTTP errors as one failure |
+| Live check with model calls | same, after Anthropic API credit is added | all checks pass; screenshots saved | **pending** (no Anthropic API credit) |
+
+Test-double checks (constructed model turns, not model output): both tools registered with descriptions and empty
+input schemas (the capture is bound by the backend); a rule question runs only `read_decision_rules` and no
+Decision API request; an assessment returns the same row the chart uses; two `assess_chart` calls in one message
+run one decision; the second message's CTX lists the earlier assessment (chart time, choice, probability) and the
+history; a New chat conversation and a different data mode see none; a Decision API timeout comes back as a
+failure, not WAIT; no capture → tool error; a model failure returns 502 with key text redacted and leaves the
+history unchanged; missing key 503, busy conversation 409, bad ID 400, bad timeframe 400.
+
+## 14. Watchlist agents (In-class Activity 5) — 2026-11-19, laptop
+
+Agents: **Claude** (`claude-sonnet-5-5`) for the Scanner Agent and the Decision Agent (no new dependency; the course
+uses the OpenAI Agents SDK). `assess_chart` is the Activity 3 Decision API flow. Schema v3 adds
+`watchlist_captures` (local database upgraded in place on start; existing rows untouched).
+
+| Check | Command | Expected | Observed (2026-11-19, ~14:45 ET) |
+| --- | --- | --- | --- |
+| Backend suite | `cd backend; PY -m pytest` | all pass | **114 passed** (13 in `test_watchlist.py`; synthetic five-ticker recording; agents and Decision API are test doubles) ✔ |
+| Frontend + build | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
+| SmokeTest | `PY scripts\smoke_test.py` | 10/10 | **10 passed** (`20261119T194437Z`) ✔ |
+| Evidence in the app | built-in browser, *Watchlist agents →*, cutoff 19:37 then 19:38 UTC, *Run once* | 5 recorded tickers frozen with bars, IDs and images | AAPL, BTC-USD, MSFT, NVDA, SPY all `ready` (real recorded data, labelled "Recorded"); `AAPL-20261119T1938Z` image 1434×877 shows 1-minute candles to 19:37 UTC with closes 350.32 → 350.18 as in the table ✔ |
+| Agent run in the app | same | scanner + decision results | **not run**: Anthropic HTTP 400 "credit balance is too low" at the first model call. Logged as "Cycle failed: BadRequestError …", 1 model call counted, status "Failed", rows "Ready", panel "The scan did not complete" ✔ (failure path). Display fix made here: rows no longer read "Skipped" after a failed scan |
+| Live agent run with model calls | *Run once* with "Any rise" and with a higher threshold; *Start*/*Stop* | WAIT/LONG/SHORT for a selected chart; empty scan with no Decision API call | **pending** (no Anthropic API credit) |
+
+Activity verification table, covered with labelled synthetic data and test doubles (`test_watchlist.py`):
+
+| Case | Observed in the tests |
+| --- | --- |
+| No candidate | min rise 0.50: empty shortlist, cycle completed, no Decision API call, log ends "No candidates met the scan condition. No Decision API call." |
+| Scanner selects AAPL, Decision API returns WAIT | AAPL +0.35 (354.65 → 355.00) selected; `WAIT (probability: 0.46)`, chart time 15:05, candle 15:04; 5 calls counted (2 scanner, 2 decision agent, 1 Decision API); the saved image is what was sent; the same capture ID on retrieval, tool calls and the recorded result |
+| Wrong ticker or snapshot | MSFT with AAPL's capture ID and an unknown capture ID rejected and logged; also a flat close (not more than 0) and a stale row |
+| Same capture ID twice | rejected as a duplicate before any assessment (one Decision API call) |
+| Evidence or tool unavailable | stale SPY ("last available bar ended at 15:02 UTC") and missing TSLA logged; Decision API HTTP 500 logged as an error with no assessment; no captures for a cutoff → 409; scanner that skips `read_watchlist` → failed |
+| Replay cutoff advances | cycles at 15:05 and 15:06 each report their own chart time and last candle; an observation that arrived after the cutoff is excluded; a saved capture is unchanged by re-preparing or later data |
+| Stop during a run | slow Decision API (1 s) + Stop: result labelled late, no completed assessment, session stopped, next cycle 409 |
+| Session limit reached | limit 3: scanner (2) + decision agent (1) use it; the Decision API call is refused; state `limit_reached`; next cycle 409 |
+| Repeated delivery | two `assess_chart` calls in one turn: one Decision API call, one duplicate logged, one assessment |

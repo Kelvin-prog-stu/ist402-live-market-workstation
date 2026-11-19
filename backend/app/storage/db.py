@@ -59,7 +59,7 @@ def init_db(path: Path | str) -> dict:
                          (str(now_us()),))
             conn.execute("COMMIT")
         elif existing < SCHEMA_VERSION:
-            # v1 -> v2 only adds the decisions table, which the script above has just created.
+            # v1 -> v2 adds decisions, v2 -> v3 adds watchlist_captures; the script above has just created them.
             # Existing tables and rows are untouched.
             conn.execute("BEGIN IMMEDIATE")
             conn.execute("UPDATE schema_info SET value = ? WHERE key = 'schema_version'", (str(SCHEMA_VERSION),))

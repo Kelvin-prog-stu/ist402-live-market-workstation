@@ -50,7 +50,7 @@ def row_to_obs(row: sqlite3.Row) -> Obs:
 
 def load_observations(conn: sqlite3.Connection, symbol: str, *, source_from_ms: int | None = None,
                       source_to_ms: int | None = None, upto_obs_id: int | None = None,
-                      receipt_from_us: int | None = None) -> list[Obs]:
+                      receipt_from_us: int | None = None, receipt_to_us: int | None = None) -> list[Obs]:
     """Observations for one symbol in ingestion (obs_id) order."""
     sql = [f"SELECT {OBS_COLUMNS} FROM observations WHERE symbol = ?"]
     params: list = [symbol]
@@ -66,6 +66,9 @@ def load_observations(conn: sqlite3.Connection, symbol: str, *, source_from_ms: 
     if receipt_from_us is not None:
         sql.append("AND receipt_time_us >= ?")
         params.append(receipt_from_us)
+    if receipt_to_us is not None:  # only what had arrived by this time (replay cutoff)
+        sql.append("AND receipt_time_us <= ?")
+        params.append(receipt_to_us)
     sql.append("ORDER BY obs_id")
     return [row_to_obs(r) for r in conn.execute(" ".join(sql), params)]
 

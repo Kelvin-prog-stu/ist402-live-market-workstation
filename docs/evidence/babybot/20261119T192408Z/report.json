@@ -1,0 +1,17 @@
+{
+  "ran_at_utc": "20261119T192408Z",
+  "url": "http://127.0.0.1:5173",
+  "browser": "msedge",
+  "note": "Real model calls: Claude (chat) and OpenAI Decisions (assessments) on recorded AAPL replay data.",
+  "turns": [],
+  "checks": [
+    {
+      "check": "BabyBot check ran to completion",
+      "result": "FAIL",
+      "expected": "no exception",
+      "observed": "TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Last hour\")\n    - locator resolved to <button type=\"button\" class=\"seg-btn\">Last hour</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <td class=\"bar\" data-v-410d2e92=\"\">\u2026</td> from <div class=\"workspace has-chat\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <td class=\"bar\" data-v-410d2e92=\"\">\u2026</td> from <div class=\"workspace has-chat\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    55 \u00d7 waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <td class=\"bar\" data-v-410d2e92=\"\">\u2026</td> from <div class=\"workspace has-chat\">\u2026</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n"
+    }
+  ],
+  "passed": 0,
+  "failed": 1
+}

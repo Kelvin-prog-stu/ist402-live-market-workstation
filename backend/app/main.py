@@ -13,7 +13,11 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from . import APP_VERSION
+from .agent.store import ConversationStore
+from .api.chat import chat_key_configured as _chat_configured, router as chat_router
 from .api.routes import router
+from .api.watchlist import router as watchlist_router
+from .watchlist.coordinator import SessionStore
 from .api.ws import ws_endpoint
 from .config import PROJECT_DIR, Settings, load_settings
 from .instruments import get_instrument
@@ -42,11 +46,13 @@ class DashboardFiles(StaticFiles):
 
 def create_app(settings: Settings | None = None, *, stream_factory=None, normalizer=None, provider: str = "yahoo",
                client_library: str | None = None, provenance: str = "live_stream",
-               decision_provider=None) -> FastAPI:
+               decision_provider=None, chat_client_factory=None) -> FastAPI:
     settings = settings or load_settings()
     if decision_provider is None:
         from .decisions.provider import OpenAIDecisions
         decision_provider = OpenAIDecisions()
+    if chat_client_factory is None:
+        chat_client_factory = _anthropic_client
     instruments = {s: get_instrument(s) for s in settings.symbols}
 
     @asynccontextmanager
@@ -71,6 +77,9 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
             reader.close()
         app.state.settings = settings
         app.state.decision_provider = decision_provider
+        app.state.chat_client_factory = chat_client_factory
+        app.state.conversations = ConversationStore()  # BabyBot history: RAM only, cleared on restart
+        app.state.monitor_sessions = SessionStore()    # watchlist monitor sessions: RAM only
         app.state.feed = feed
         app.state.hub = hub
         app.state.collector = None
@@ -105,11 +114,22 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
 
     app = FastAPI(title="Live Market Workstation", version=APP_VERSION, lifespan=lifespan)
     app.include_router(router)
+    app.include_router(chat_router)
+    app.include_router(watchlist_router)
     app.add_api_websocket_route("/ws", ws_endpoint)
     dist = PROJECT_DIR / "frontend" / "dist"
     if dist.is_dir():
         app.mount("/", DashboardFiles(directory=dist, html=True), name="frontend")
     return app
+
+
+def _anthropic_client():
+    """A Claude client when ANTHROPIC_API_KEY is set; None otherwise (the chat route then says so)."""
+    if not _chat_configured():
+        return None
+    import anthropic  # imported lazily: the rest of the app runs without the package
+
+    return anthropic.Anthropic(max_retries=1)
 
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

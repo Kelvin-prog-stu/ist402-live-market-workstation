@@ -202,14 +202,15 @@ def test_a_v1_database_is_upgraded_in_place_without_touching_its_rows(settings):
     from app.storage.db import init_db
     conn = connect(settings.db_path)
     conn.execute("DROP TABLE decisions")  # make it look like a database created by the v1 code
+    conn.execute("DROP TABLE watchlist_captures")
     conn.execute("UPDATE schema_info SET value = '1' WHERE key = 'schema_version'")
     before = conn.execute("SELECT * FROM observations ORDER BY obs_id").fetchall()
     conn.close()
     info = init_db(settings.db_path)
     conn = connect(settings.db_path, readonly=True)
     try:
-        assert info["created"] is False and SCHEMA_VERSION == 2
-        assert conn.execute("SELECT value FROM schema_info WHERE key='schema_version'").fetchone()[0] == "2"
+        assert info["created"] is False
+        assert conn.execute("SELECT value FROM schema_info WHERE key='schema_version'").fetchone()[0] == str(SCHEMA_VERSION)
         assert conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 0
         assert [tuple(r) for r in conn.execute("SELECT * FROM observations ORDER BY obs_id")] == \
                [tuple(r) for r in before]

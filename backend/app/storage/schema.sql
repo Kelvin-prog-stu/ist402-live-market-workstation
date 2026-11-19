@@ -1,4 +1,5 @@
--- Live Market Workstation schema, version 2 (v2 adds the decisions table; v1 databases are upgraded in place).
+-- Live Market Workstation schema, version 3 (v2 adds decisions, v3 adds watchlist_captures; older databases are
+-- upgraded in place by adding the new tables).
 --
 -- Time units (all UTC integers):
 --   *_ms  milliseconds since 1970-01-01T00:00:00Z  (provider source time)
@@ -124,6 +125,27 @@ CREATE TABLE IF NOT EXISTS decisions (
     image_height         INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_decisions_symbol ON decisions(symbol, timeframe, decision_id);
+
+-- Frozen watchlist evidence (In-class Activity 5): one row per ticker per replay cutoff, written once and never
+-- changed, so advancing the replay or re-preparing the same cutoff cannot alter a saved capture. Bars are the two
+-- one-minute candles completed immediately before the cutoff, computed from observations received by then.
+CREATE TABLE IF NOT EXISTS watchlist_captures (
+    capture_id       TEXT    PRIMARY KEY,               -- e.g. AAPL-20261119T1842Z (ticker + cutoff minute, UTC)
+    symbol           TEXT    NOT NULL,
+    cutoff_ms        INTEGER NOT NULL,                  -- replay cutoff (whole minute, UTC)
+    policy           TEXT    NOT NULL,
+    status           TEXT    NOT NULL,                  -- ready | stale | missing
+    status_note      TEXT    NOT NULL,
+    bars_json        TEXT    NOT NULL,                  -- [{start_ms, end_ms, open, high, low, close}] (0-2 bars)
+    last_bar_end_ms  INTEGER,
+    data_label       TEXT    NOT NULL,                  -- recorded | synthetic test
+    created_at_us    INTEGER NOT NULL,
+    image_png        BLOB,                              -- chart as rendered by the dashboard at the cutoff
+    image_sha256     TEXT,
+    image_width      INTEGER,
+    image_height     INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_watchlist_captures_cutoff ON watchlist_captures(cutoff_ms, symbol);
 
 -- Human-readable view used in evidence queries.
 CREATE VIEW IF NOT EXISTS observations_readable AS

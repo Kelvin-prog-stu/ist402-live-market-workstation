@@ -84,6 +84,8 @@ class Settings:
     # BabyBot chat agent (In-class Activity 4): Claude via ANTHROPIC_API_KEY in .env (never stored here).
     agent_model: str = "claude-sonnet-5-5"
     agent_timeout_s: float = 60.0
+    # Part 4.2: synthetic price feed for disposable test databases only (browser checks of the paper account).
+    test_feed: bool = False
 
     def public_dict(self) -> dict:
         data = asdict(self)
@@ -137,4 +139,5 @@ def load_settings() -> Settings:
         decision_timeout_s=_float("LMW_DECISION_TIMEOUT_S", 30.0),
         agent_model=os.environ.get("LMW_AGENT_MODEL", "claude-sonnet-5-5").strip() or "claude-sonnet-5-5",
         agent_timeout_s=_float("LMW_AGENT_TIMEOUT_S", 60.0),
+        test_feed=_bool("LMW_TEST_FEED", False),
     )

@@ -244,6 +244,23 @@ zero bar. FastAPI serves the built page with `Cache-Control: no-cache` so a rebu
 Binds to 127.0.0.1; WebSocket rejects foreign `Origin`s; test controls accept local clients only and are labelled
 in events; no credentials exist; runtime databases, `.env` and logs are git-ignored (evidence logs excepted).
 
+## 12a. Part 4.2: indicators, paper account, backtest
+
+```
+completed candles (SymbolBook, end <= clock) -> indicators/core.py -> values / gaps / crossovers -> /api/indicators/values -> Vue lines + markers
+Vue order -> /api/paper/.../orders -> engine.submit_order (pending | rejected) -> next committed observation
+          -> Collector.after_commit -> engine.fill_pending (one transaction: fill + cash + position + P&L row)
+app tick (1 s) -> LiveTrader: new completed 1m candle -> valuation row; SMA strategy signal -> submit_order
+backtest: recorded arrivals in obs_id order -> decide candles at their end (only earlier arrivals) -> engine on :memory:
+```
+
+Tables (schema v4): `indicator_configs` (name, kind, settings_json), `chart_settings` (`sma_cross`),
+`paper_accounts` (cash as exact decimal text, strategy_json), `paper_positions` (shares, avg_cost, realized),
+`paper_orders` (request_id unique per account, submitted_cursor = last obs_id known at submission, status,
+reject_reason), `paper_fills` (order_id unique, price, obs_id, executed_at_us), `paper_pnl` (event_key unique per
+account: `fill:<id>` or `value:<symbol>:<candle start>`; realized, unrealized or NULL = unavailable, total),
+`backtest_runs` (params, summary, trades, P&L, decisions, code versions).
+
 ## 13. Known limits
 
 - Yahoo stream: sampled updates, unknown provider delay, no event ids or corrections, no futures frames observed,

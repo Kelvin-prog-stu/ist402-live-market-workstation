@@ -10,6 +10,7 @@ import {
   ColorType,
   CrosshairMode,
   HistogramSeries,
+  LineSeries,
   LineStyle,
   TickMarkType,
   createChart,
@@ -68,6 +69,8 @@ export class ChartAdapter {
     this.data = []
     this.selected = null
     this.decisions = []
+    this.crossings = [] // confirmed SMA crossovers from Python: [{start_ms, side}]
+    this.indicatorSeries = new Map() // key -> line series
     this.hideOverlays = false // true while capturing a PNG for the Decision API
     this.chart = createChart(el, {
       autoSize: true,
@@ -114,6 +117,10 @@ export class ChartAdapter {
       1,
     )
     this.chart.panes()[1]?.setHeight(110)
+    // Part 4.2: short/long SMA lines over the candles (values computed in Python on completed candles only).
+    const line = { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }
+    this.smaShort = this.chart.addSeries(LineSeries, { ...line, color: css('--sma-short', '#e0a73c') })
+    this.smaLong = this.chart.addSeries(LineSeries, { ...line, color: css('--sma-long', '#5aa9e6') })
     this.markers = createSeriesMarkers(this.candles, [])
     this.chart.subscribeCrosshairMove((param) => {
       onHover?.(param.time != null ? this.byStart.get(param.time * 1000) || null : null)
@@ -229,6 +236,14 @@ export class ChartAdapter {
       m.push({ time: last.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'square', text: 'forming' })
     }
     if (!this.hideOverlays) {
+      for (const x of this.crossings) {
+        if (!this.byStart.has(x.start_ms)) continue
+        m.push(x.side === 'up'
+          ? { time: x.start_ms / 1000, position: 'belowBar', color: this.p.bull, shape: 'arrowUp', text: 'SMA ↑' }
+          : { time: x.start_ms / 1000, position: 'aboveBar', color: this.p.bear, shape: 'arrowDown', text: 'SMA ↓' })
+      }
+    }
+    if (!this.hideOverlays) {
       // Earlier answers are drawn on their captured candle, but never shown to the model in a new capture.
       for (const d of this.decisions) {
         const mk = decisionMarker(d, this.p)
@@ -240,6 +255,36 @@ export class ChartAdapter {
     }
     m.sort((a, b) => a.time - b.time)
     this.markers.setMarkers(m)
+  }
+
+  // values: response of GET /api/indicators/values. Gaps (warm-up) are left empty, never drawn as zero.
+  setIndicators(values) {
+    const pts = (rows) => rows.map((r) => (r.value == null ? { time: r.start_ms / 1000 } : { time: r.start_ms / 1000, value: Number(r.value) }))
+    this.smaShort.setData(values ? pts(values.sma_short) : [])
+    this.smaLong.setData(values ? pts(values.sma_long) : [])
+    this.crossings = values ? values.crossovers : []
+    const keep = new Set()
+    for (const ind of values?.indicators || []) {
+      const key = `cfg${ind.config_id}`
+      keep.add(key)
+      let series = this.indicatorSeries.get(key)
+      if (!series) {
+        const colors = ['#c38cf0', '#4fd1b4', '#f08ca8', '#a3d95b']
+        series = this.chart.addSeries(LineSeries, {
+          lineWidth: 1.5, priceLineVisible: false, color: colors[this.indicatorSeries.size % colors.length],
+          title: ind.name,
+        }, ind.overlay ? 0 : 2)
+        this.indicatorSeries.set(key, series)
+      }
+      series.setData(pts(ind.values || []))
+    }
+    for (const [key, series] of this.indicatorSeries) {
+      if (!keep.has(key)) {
+        this.chart.removeSeries(series)
+        this.indicatorSeries.delete(key)
+      }
+    }
+    this._markers()
   }
 
   setDecisions(list) {
@@ -265,6 +310,8 @@ export class ChartAdapter {
   async capture() {
     this.hideOverlays = true
     this._markers()
+    const lines = [this.smaShort, this.smaLong, ...this.indicatorSeries.values()]
+    for (const l of lines) l.applyOptions({ visible: false })
     this.chart.clearCrosshairPosition()
     try {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -272,6 +319,7 @@ export class ChartAdapter {
       return { dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
     } finally {
       this.hideOverlays = false
+      for (const l of lines) l.applyOptions({ visible: true })
       this._markers()
     }
   }

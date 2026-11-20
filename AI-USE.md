@@ -16,6 +16,20 @@ overview, Section 6. The student supplied the details of the prompt tool and the
 Where the choice changed and why: the master prompt was drafted in OpenAI Codex (planning); the implementation used
 Claude Code because it could build, run and test the application on this computer.
 
+## Part 4.2 and the in-class activities (2026-11-17 to 2026-11-20, laptop)
+
+| Tool | Model | Used for |
+| --- | --- | --- |
+| Claude Code (Claude desktop app, Code tab) | Claude Opus 5.5 (`claude-opus-5-5`) | Activities 3-5 and Part 4.2: indicators, paper account, backtest, tests, SmokeTest checks, the demo video, these documents |
+| OpenAI Decisions API | `gpt-6-luna` | The workstation's Decision API feature (Activity 3), called by the app with the student's key |
+| Anthropic Claude API | `claude-sonnet-5-5` | BabyBot and the watchlist agents (Activities 4-5), called by the app with the student's key |
+| Playwright 1.65 + Microsoft Edge (+ Playwright ffmpeg v1013) | — | SmokeTest, BabyBot check, the Part 4.2 video recording |
+
+For Part 4.2 the AI wrote the code, ran 131 backend tests, 24 frontend tests and the 27-check SmokeTest, recorded the
+video, and documented two of its own bugs that the tests exposed (backtest end-of-period decisions; an out-of-order
+indicator response in the browser). It made no trades with real money (all trading is simulated) and did not
+submit anything to Canvas.
+
 ## What the AI did and did not do
 
 - Did: implemented the application from the student's prompt and the course prompts 01–09; checked field meanings

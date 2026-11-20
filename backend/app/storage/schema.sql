@@ -1,5 +1,5 @@
--- Live Market Workstation schema, version 3 (v2 adds decisions, v3 adds watchlist_captures; older databases are
--- upgraded in place by adding the new tables).
+-- Live Market Workstation schema, version 4 (v2 adds decisions, v3 watchlist_captures, v4 the Part 4.2 indicator,
+-- paper-account and backtest tables; older databases are upgraded in place by adding the new tables).
 --
 -- Time units (all UTC integers):
 --   *_ms  milliseconds since 1970-01-01T00:00:00Z  (provider source time)
@@ -146,6 +146,106 @@ CREATE TABLE IF NOT EXISTS watchlist_captures (
     image_height     INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_watchlist_captures_cutoff ON watchlist_captures(cutoff_ms, symbol);
+
+-- ---------------------------------------------------------------- Part 4.2: indicators (prompts 9A, 9B)
+-- Named indicator instances; each keeps its own validated settings so a chart configuration can be reopened.
+CREATE TABLE IF NOT EXISTS indicator_configs (
+    config_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT    NOT NULL UNIQUE,
+    kind           TEXT    NOT NULL,                     -- sma | range
+    settings_json  TEXT    NOT NULL,                     -- {"window": N}
+    created_at_us  INTEGER NOT NULL
+);
+-- Small key/value store for chart settings, e.g. key 'sma_cross' -> {"short": 5, "long": 20}.
+CREATE TABLE IF NOT EXISTS chart_settings (
+    key            TEXT    PRIMARY KEY,
+    value_json     TEXT    NOT NULL,
+    updated_at_us  INTEGER NOT NULL
+);
+
+-- ---------------------------------------------------------------- Part 4.2: paper account (prompts 9C, 9D)
+-- Long-only simulated accounts. Money is stored as exact decimal TEXT. Fills, cash, position and the P&L row for a
+-- fill are written in one transaction. An order's request_id makes a retried request return the same order.
+CREATE TABLE IF NOT EXISTS paper_accounts (
+    account_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT    NOT NULL UNIQUE,
+    kind           TEXT    NOT NULL,                     -- live | test
+    starting_cash  TEXT    NOT NULL,
+    cash           TEXT    NOT NULL,
+    created_at_us  INTEGER NOT NULL,
+    strategy_json  TEXT                                  -- SMA crossover auto-trading settings, NULL = off
+);
+CREATE TABLE IF NOT EXISTS paper_positions (
+    account_id     INTEGER NOT NULL REFERENCES paper_accounts(account_id),
+    symbol         TEXT    NOT NULL,
+    shares         INTEGER NOT NULL,
+    avg_cost       TEXT    NOT NULL,                     -- weighted average purchase cost per share
+    realized       TEXT    NOT NULL,                     -- cumulative realized P&L for this symbol
+    PRIMARY KEY (account_id, symbol)
+);
+CREATE TABLE IF NOT EXISTS paper_orders (
+    order_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id       INTEGER NOT NULL REFERENCES paper_accounts(account_id),
+    request_id       TEXT    NOT NULL,
+    symbol           TEXT    NOT NULL,
+    side             TEXT    NOT NULL,                   -- buy | sell
+    quantity         INTEGER,                            -- NULL for close (all shares at fill time)
+    close_all        INTEGER NOT NULL DEFAULT 0,
+    source           TEXT    NOT NULL,                   -- manual | strategy | backtest
+    note             TEXT,                               -- e.g. the crossover that triggered a strategy order
+    submitted_at_us  INTEGER NOT NULL,
+    submitted_cursor INTEGER NOT NULL,                   -- last obs_id known at submission; fills need a later one
+    status           TEXT    NOT NULL,                   -- pending | filled | rejected
+    reject_reason    TEXT,
+    UNIQUE (account_id, request_id)
+);
+CREATE TABLE IF NOT EXISTS paper_fills (
+    fill_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id         INTEGER NOT NULL UNIQUE REFERENCES paper_orders(order_id),
+    account_id       INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    side             TEXT    NOT NULL,
+    quantity         INTEGER NOT NULL,
+    price            TEXT    NOT NULL,
+    obs_id           INTEGER,                            -- the market observation that supplied the price
+    source_time_ms   INTEGER,
+    executed_at_us   INTEGER NOT NULL,                   -- receipt time of that observation
+    cash_after       TEXT    NOT NULL,
+    shares_after     INTEGER NOT NULL
+);
+-- P&L history: a row after each fill and when a completed candle gives a new valuation price for an open position.
+CREATE TABLE IF NOT EXISTS paper_pnl (
+    row_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id       INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    event_key        TEXT    NOT NULL,                   -- fill:<fill_id> | value:<symbol>:<candle start ms>
+    event            TEXT    NOT NULL,                   -- fill | valuation
+    description      TEXT    NOT NULL,
+    at_us            INTEGER NOT NULL,
+    price            TEXT,
+    price_source     TEXT    NOT NULL,                   -- e.g. "fill obs #12" or "1m close 14:31 UTC"
+    price_time_ms    INTEGER,
+    cash             TEXT    NOT NULL,
+    shares           INTEGER NOT NULL,
+    avg_cost         TEXT    NOT NULL,
+    realized         TEXT    NOT NULL,                   -- cumulative realized P&L
+    unrealized       TEXT,                               -- NULL = valuation unavailable
+    total            TEXT,
+    UNIQUE (account_id, event_key)
+);
+
+-- ---------------------------------------------------------------- Part 4.2: backtests
+CREATE TABLE IF NOT EXISTS backtest_runs (
+    run_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at_us    INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    params_json      TEXT    NOT NULL,
+    summary_json     TEXT    NOT NULL,
+    trades_json      TEXT    NOT NULL,
+    pnl_json         TEXT    NOT NULL,
+    signals_json     TEXT    NOT NULL,
+    versions_json    TEXT    NOT NULL
+);
 
 -- Human-readable view used in evidence queries.
 CREATE VIEW IF NOT EXISTS observations_readable AS

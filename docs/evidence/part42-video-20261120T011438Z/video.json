@@ -1,0 +1,44 @@
+{
+  "url": "http://127.0.0.1:5173",
+  "date": "2026-11-19",
+  "segments": [],
+  "duration_s": 48.2,
+  "captions": [
+    {
+      "start": 1.5929999999971187,
+      "end": 6.734000000000378,
+      "text": "Part 4.2 \u00b7 Live AAPL (Yahoo Finance, recorded in SQLite). SMA 5 and SMA 20 are computed in Python from COMPLETED 1-minute candles only; \u25b2 / \u25bc mark confirmed crossovers."
+    },
+    {
+      "start": 6.734000000000378,
+      "end": 9.75,
+      "text": "The forming candle is never an input: its SMA reads 'n/a: forming' and it cannot trigger a crossover. Live, replay and backtest use the same calculation (checked batch vs incremental)."
+    },
+    {
+      "start": 9.75,
+      "end": 16.28099999999904,
+      "text": "Indicator interface: add a named indicator from Vue (type + window, validated in Python, saved in SQLite). Here 'Range 10' = highest high \u2212 lowest low of 10 completed candles."
+    },
+    {
+      "start": 16.28099999999904,
+      "end": 30.25,
+      "text": "Paper account (DISPOSABLE test database \u00b7 SYNTHETIC prices from the test feed): market orders stay pending and fill at the NEXT observed price \u00b7 zero fees \u00b7 weighted average cost."
+    },
+    {
+      "start": 30.25,
+      "end": 37.63999999999942,
+      "text": "Course example 9C/9D: buy 4 @ 100 \u2192 sell 1 @ 110 \u2192 close 3 @ 105. Cash $1,025, realized P&L $25. Every fill, cash change and P&L row is one SQLite transaction."
+    },
+    {
+      "start": 37.63999999999942,
+      "end": 44.125,
+      "text": "Backtest on recorded AAPL (2026-11-19): arrivals replayed in order; each candle decided at its end with only data received by then; fills at the next recorded price."
+    },
+    {
+      "start": 44.125,
+      "end": 48.15599999999904,
+      "text": "Results: trades, fills, equity, drawdown vs buy & hold. One day of 1-minute candles is far too little to show an edge \u2014 the page states what the run establishes and what stays uncertain."
+    }
+  ],
+  "note": "Real time, no edits. Segments 1, 2 and 4 use the real recorded database; segment 3 uses a disposable test database with SYNTHETIC prices (course example 9C/9D). Captions are drawn in the page during recording and repeated in captions.srt."
+}

@@ -1,0 +1,171 @@
+INFO:     Started server process [28320]
+INFO:     Waiting for application startup.
+2026-11-19 20:03:48,115 INFO lmw: database ready: {'path': 'C:\\Users\\Kelvin Asiedu\\AppData\\Local\\Temp\\lmw-smoke-jtqzmyop\\smoke.sqlite3', 'schema_version': 4, 'created': False, 'counts': {'recordings': 2, 'connections': 0, 'observations': 22, 'feed_events': 0}}
+2026-11-19 20:03:48,130 WARNING lmw: reconciled rows left open by a previous process: {'connections_closed': 0, 'recordings_ended': 2}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:65304 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50889 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /assets/index-ukE6XdlA.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /assets/index-CAeQ6jeM.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50570 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:56266 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50571 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/history?source=csv&timeframe=1m&include_meta=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/decisions?symbol=SAMPLE&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/observations/7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=replay&cursor=0&clock_us=1794236400000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=replay&cursor=0&clock_us=1794236400000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=replay&cursor=1&clock_us=1794236401000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=replay&cursor=1&clock_us=1794236401300000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50568 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50571 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/observations?symbol=NVDA&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/decisions?symbol=NVDA&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "PUT /api/chart/sma HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/observations?symbol=MSFT&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/decisions?symbol=MSFT&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/indicators/configs HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:50568 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:50568 - "GET /assets/index-ukE6XdlA.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:56266 - "GET /assets/index-CAeQ6jeM.css HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:56266 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50812 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50568 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50571 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/observations?symbol=MSFT&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/decisions?symbol=MSFT&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "POST /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:50813 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55600 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50814 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50813 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50571 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/observations?symbol=SPY&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/decisions?symbol=SPY&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/indicators/values?symbol=SPY&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56266 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50568 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [28320]
+INFO:     Started server process [13252]
+INFO:     Waiting for application startup.
+2026-11-19 20:04:19,860 INFO lmw: database ready: {'path': 'C:\\Users\\Kelvin Asiedu\\AppData\\Local\\Temp\\lmw-smoke-jtqzmyop\\smoke.sqlite3', 'schema_version': 4, 'created': False, 'counts': {'recordings': 3, 'connections': 0, 'observations': 25, 'feed_events': 1}}
+2026-11-19 20:04:19,877 WARNING lmw: reconciled rows left open by a previous process: {'connections_closed': 0, 'recordings_ended': 1}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:65304 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54022 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54026 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:54026 - "GET /assets/index-ukE6XdlA.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:54027 - "GET /assets/index-CAeQ6jeM.css HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:54027 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54028 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54026 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54029 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:54026 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54028 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54030 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54031 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54032 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54030 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54031 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "POST /api/backtests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/backtests?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54027 - "GET /api/backtests/1 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [13252]

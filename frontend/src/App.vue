@@ -26,6 +26,7 @@
 
     <div class="workspace" :class="{ 'has-drawer': selectedStart != null, 'has-chat': chat.open }">
       <main class="chart-col" aria-label="Chart">
+        <IndicatorBar ref="indicatorBar" :pair="pair" @changed="onIndicatorsChanged" />
         <ChartPanel
           id="chart"
           ref="chartPanel"
@@ -39,6 +40,7 @@
           :hover="hover"
           :timeframe="timeframe"
           :decimals="decimals"
+          :indicators="indicatorValues"
           @hover="hover = $event"
           @select="onSelect"
           @at-latest="atLatest = $event"
@@ -66,7 +68,9 @@
         <div class="col-actions">
           <button v-if="!chat.open" type="button" class="btn sm" @click="chat.open = true">Open chart assistant (BabyBot)</button>
           <button type="button" class="btn sm" @click="watchlistOpen = true">Watchlist agents →</button>
+          <button type="button" class="btn sm" @click="backtestOpen = true">Backtest →</button>
         </div>
+        <PaperPanel ref="paperPanel" :symbol="symbol" :pair="pair" />
       </main>
 
       <CandleInspector
@@ -135,6 +139,7 @@
     </footer>
 
     <WatchlistAgents v-if="watchlistOpen" @close="watchlistOpen = false" />
+    <BacktestView v-if="backtestOpen" :initial-symbol="symbol" :pair="pair" @close="backtestOpen = false" />
     <EvidenceDialog v-if="evidenceObs != null" :obs-id="evidenceObs" :tz="tz" @close="evidenceObs = null" />
     <div v-if="notice" class="toast" role="alert">
       {{ notice }} <button class="btn ghost sm" @click="notice = null">Dismiss</button>
@@ -146,7 +151,10 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import BottomPanels from './components/BottomPanels.vue'
 import CandleInspector from './components/CandleInspector.vue'
+import BacktestView from './components/BacktestView.vue'
 import ChatPanel from './components/ChatPanel.vue'
+import IndicatorBar from './components/IndicatorBar.vue'
+import PaperPanel from './components/PaperPanel.vue'
 import WatchlistAgents from './components/WatchlistAgents.vue'
 import DecisionPanel from './components/DecisionPanel.vue'
 import ChartPanel from './components/ChartPanel.vue'
@@ -344,6 +352,8 @@ function onMessage(msg) {
       chartPanel.value?.setAll(sortedCandles(view), { keepRange: same })
       refreshLatest()
       if (!same) loadDecisions()
+      indicatorKey = latest.value?.meta.start_ms ?? null
+      indicatorRefresh.request(0)
       lastObs.value = msg.last_obs
       if (msg.feed) feed.value = msg.feed
       if (msg.replay) replay.value = msg.replay
@@ -364,6 +374,10 @@ function onMessage(msg) {
       if (!r) return
       chartPanel.value?.applyChanged(r.changed.map((s) => view.candles.get(s)), r.removed, sortedCandles(view))
       refreshLatest()
+      if ((latest.value?.meta.start_ms ?? null) !== indicatorKey) { // a new candle began: the previous one completed
+        indicatorKey = latest.value?.meta.start_ms ?? null
+        indicatorRefresh.request()
+      }
       if (selectedStart.value != null && r.changed.some((s) => s === selectedStart.value)) scheduleInspector()
       break
     }
@@ -380,6 +394,7 @@ function onMessage(msg) {
       if (selectedStart.value != null && replay.value && msg.replay.cursor !== replay.value.cursor) scheduleInspector()
       replay.value = msg.replay
       replayEvents.value = msg.events || []
+      indicatorRefresh.request() // throttled: values as of the replay cursor and clock
       break
     case 'replay.empty':
       if (!isCurrent(view, msg)) return
@@ -484,6 +499,44 @@ async function askDecision() {
 // conversation, and the backend keeps each conversation's history in RAM.
 function newConversationId() {
   return (crypto.randomUUID?.() || `c${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+}
+
+const backtestOpen = ref(false)
+const pair = ref({ short: 5, long: 20 })
+const indicatorValues = shallowRef(null)
+const indicatorBar = ref(null)
+const paperPanel = ref(null)
+let indicatorKey = null
+let indicatorSeq = 0 // only the newest request may draw: an older response (e.g. before Apply) is dropped
+const indicatorRefresh = createRefresher(() => fetchIndicators(), 1000)
+
+// Part 4.2: SMA pair, crossovers and configured indicators, computed in Python on completed candles only.
+// Live: the live book at the wall clock. Replay: only what the replay had released (cursor) at its clock.
+async function fetchIndicators() {
+  if (!view.symbol || view.mode === 'sample') {
+    indicatorValues.value = null
+    chartPanel.value?.setIndicators(null)
+    return
+  }
+  const key = contextKey()
+  const seq = ++indicatorSeq
+  const params = new URLSearchParams({ symbol: view.symbol, timeframe: view.timeframe, policy: view.policy, mode: view.mode })
+  if (view.mode === 'replay') {
+    if (!replay.value) return
+    params.set('cursor', String(replay.value.cursor))
+    params.set('clock_us', String(replay.value.clock_us))
+  }
+  try {
+    const v = await getJSON(`/api/indicators/values?${params}`)
+    if (key !== contextKey() || seq !== indicatorSeq) return // stale: another symbol/mode or a newer request
+    pair.value = v.pair
+    indicatorValues.value = v
+    chartPanel.value?.setIndicators(v)
+  } catch { /* chart stays without indicator lines; the bar shows the settings */ }
+}
+
+function onIndicatorsChanged() {
+  indicatorRefresh.request(0)
 }
 
 const watchlistOpen = ref(false) // In-class Activity 5 view (the live chart keeps running underneath)

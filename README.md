@@ -38,7 +38,7 @@ Node.js 24.19.0, npm 11.17.0, Git 2.55, Microsoft Edge 157, ffmpeg 9.0.2 (option
 ```
 live_market_workstation/
 ├─ README.md · AGENTS.md · CLAUDE.md · .env.example · .gitignore
-├─ report.md          Canvas report for Part 4.1 (the only file uploaded to Canvas)
+├─ report.md          Canvas report for Part 4.2 (Part 4.1's is docs/report-part-4-1.md)
 ├─ AI-USE.md          tool and model disclosure
 ├─ backend/
 │  ├─ app/            FastAPI app (provider, storage, aggregation, live, replay, api, cli)
@@ -128,6 +128,7 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
 | `OPENAI_API_KEY` | not set | Decision API key (In-class Activity 3); `/api/health` shows only `configured: yes/no` |
 | `ANTHROPIC_API_KEY` | not set | BabyBot chat model key (In-class Activity 4); `/api/health` shows only `configured: yes/no` |
 | `LMW_AGENT_MODEL` / `LMW_AGENT_TIMEOUT_S` | `claude-sonnet-5-5` / `60` | BabyBot's Claude model and per-call timeout |
+| `LMW_TEST_FEED` | `0` | `1` enables a localhost-only SYNTHETIC price feed for disposable test databases with the live feed off (SmokeTest, video) |
 | `LMW_DECISION_MODEL` / `LMW_DECISION_TIMEOUT_S` | `gpt-6-luna` / `30` | model for `POST /v1/decisions` (the only one it supports) and the request timeout |
 
 ## Using the dashboard
@@ -182,18 +183,66 @@ optional Decision API needs `OPENAI_API_KEY` (kept in the git-ignored `.env`, ne
    evidence, each tool result beside its own chart, and rejected, failed, duplicate and late results.
    Sessions are kept in backend RAM; captures and decision rows are in SQLite. Analysis only; no positions.
 
+## Part 4.2 — indicators, simulated trading, backtesting
+
+**SMA crossover (prompt 9A).** The bar above the chart sets the short and long windows (whole numbers, short <
+long; saved in SQLite). Python averages the closes of the last N **completed** candles (exact decimals) and returns a
+value or a warm-up gap per candle; Vue draws the two lines and ▲/▼ markers for confirmed crossovers. The first
+comparable unequal pair sets a side, a tie keeps the last side, and only a change of side is a signal. A forming
+candle is never an input: it has no SMA value ("n/a: forming" in the legend) and cannot trigger a crossover. Live
+uses the live candles at the wall clock; replay uses only observations released by the replay cursor at the replay
+clock; the backtest decides each candle at its end.
+
+**Indicators (prompt 9B).** `backend/app/indicators/core.py` defines the interface: a type takes completed candles
+and validated settings (`window` = N completed candles) and returns one value or a gap per candle, with a unit.
+SMA and the rolling price range (highest high − lowest low of N candles, drawn in its own pane) both use it. Add a
+named indicator from the *Indicators* row; settings are stored in `indicator_configs`, and a window of 0 is refused
+with an explanation while the existing indicators stay.
+
+**Paper account (prompts 9C, 9D).** Below the chart: cash, positions, realized / unrealized / total P&L, Buy / Sell
+/ Close position / Hold / Wait, the orders, fills and the P&L history. *Auto-trade the SMA crossover* applies the
+strategy to the live account: on a confirmed upward crossover while flat it buys the chosen number of shares; on a
+downward crossover it closes the position. Simulation assumptions (also on the page under *How the simulation
+works*):
+
+- Long-only, whole shares, market orders, zero fees, no spread, slippage or partial fills.
+- An accepted order is **pending** until the next eligible observed price for its symbol that arrives after
+  submission (a later `obs_id`, valid, not an exact repeat); it fills completely at that price, at that
+  observation's receipt time. Hold and Wait create no order.
+- Cash and shares are checked at submission and rechecked at the fill; a failed check rejects with a reason.
+- A unique `request_id` per request: a retry returns the same order. One SQLite transaction per fill writes the
+  fill, cash, position and the fill's P&L row.
+- P&L uses the weighted average purchase cost: a sale realizes shares × (fill price − average cost); remaining
+  shares keep the average; unrealized = open shares × (valuation price − average cost). History rows are added
+  after each fill (valued at the fill price) and at each completed 1-minute close while a position is open; with no
+  usable price the valuation is "unavailable".
+
+**Backtest.** *Backtest →* below the chart. Choose a recorded day (or exact UTC times), the SMA windows, shares per
+trade and starting cash. Recorded observations are applied in ingestion order; before each arrival, every candle
+that has ended is decided **at its end** with only the arrivals received by then (later or corrected rows cannot
+change an earlier decision), and the order fills at the next recorded price. The same execution engine runs on an
+in-memory copy of the paper tables (nothing is written to the recording); the run is saved in `backtest_runs`. The
+page shows trades, fills, the crossover decisions, equity, drawdown, exposure and buy-and-hold over the same span,
+and states what the result establishes and what stays uncertain.
+
+**Video.** `PY scripts\part42_video.py` records a 30-60 s real-time demo (Playwright + its ffmpeg) into
+`docs/evidence/part42-video-<stamp>/` with captions in the page and in `captions.srt`.
+
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 114 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+cd backend;  PY -m pytest            # 131 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
                                       # feed status, hub snapshots, collector failures, replay parity, API/WS, restart,
                                       # Decision API (answer labels, failures, PNG round trip, schema upgrade),
                                       # BabyBot (tool routing, CTX/history, New chat, failures; scripted model),
-                                      # watchlist agents (evidence, validation, stop, limits, duplicates)
+                                      # watchlist agents (evidence, validation, stop, limits, duplicates),
+                                      # Part 4.2 (SMA hand example, pandas reference, batch vs incremental,
+                                      # unfinished candles, range, 9C/9D accounting, backtest no look-ahead)
 cd frontend; npm test                 # 24 tests: stale-subscription handling, snapshot/cursor rules, time formatting,
                                       # keeping a selected candle on screen, inspector refresh during fast replay,
                                       # decision labels (probability by value, zero, unavailable, failures)
-PY scripts\smoke_test.py              # SmokeTest: real browser + disposable synthetic DB, compares screen with SQLite
+PY scripts\smoke_test.py              # SmokeTest (27 checks): real browser + disposable synthetic DB, compares
+                                      # screen with SQLite; includes the Part 4.2 9A/9B/9C/9D and backtest checks
 PY scripts\capture_evidence.py --symbol AAPL   # live evidence (US regular session), see docs/verification.md
 PY scripts\make_video.py docs\evidence\live-<stamp>   # 30-60 s captioned highlight + .srt from that capture
 PY scripts\finalize_report.py --repo https://github.com/<owner>/<repo> --commit <sha> --video <url>

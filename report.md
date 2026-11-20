@@ -1,104 +1,128 @@
-# IST 402 · Assignment 4 · Part 4.1 — Market Data and the Dashboard
+# IST 402 · Assignment 4 · Part 4.2 — Indicators, Simulated Trading, and Backtesting
 
 **Student:** Kelvin Asiedu · **Course:** IST 402 Section 003, Fall 2026
-**GitHub repository:** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation · **Submitted version (commit):** `809011adb6ffd52e178ac4f5abcc9626eb6a1062`
-**Video (30–60 s):** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/live-20261111T181006Z/highlight.mp4
+**GitHub repository:** {REPO} · **Submitted version (commit):** `{COMMIT}`
+**Video (49 s):** {VIDEO}
+
+The workstation from Part 4.1 (Yahoo Finance stream → SQLite → candles → FastAPI WebSocket → Vue dashboard) now
+derives a simple-moving-average (SMA) crossover signal, applies it in a simulated account, and backtests it on the
+recorded data using only what was known at each decision time.
 
 ## 1. What was completed
 
-**Live visualization.** FastAPI connects to the **Yahoo Finance stream** with yfinance's `AsyncWebSocket` and pushes
-candle updates to a Vue dashboard over a **FastAPI WebSocket**. TradingView Lightweight Charts draws updating
-**candlesticks with volume** (1m, 5m, 15m, 1h, 1D). The header shows the **data source**, last price with its
-source time, **source age**, **time since receipt**, provider delay ("unknown — not reported"), and three separate
-statuses: **upstream feed** (connecting / receiving / quiet / stale / reconnecting / unavailable), **browser link**
-(heartbeat) and **recording** (ok / lagging / failed).
+**Indicators.** Two SMAs of user-chosen lengths (whole numbers, short < long; saved in SQLite) are computed in
+Python from the closes of **completed** candles and drawn as two lines over the candles, with ▲/▼ markers on
+confirmed crossovers and the values at the candle under the pointer in the legend. A small indicator interface
+(completed candles + validated settings → one value or a warm-up gap per candle, with a unit) serves the SMA and a
+second type, the **rolling price range** (highest high − lowest low of N candles), which users add as named
+instances from the dashboard. Each named instance keeps its own settings in SQLite. Live, replay and backtest use
+the same calculation.
 
-**Persistence and replay.** Every received message is stored in **SQLite** (append-only) with a local identity that
-is also the ingestion sequence, provider identity fields (empty for Yahoo, which sends none), **source time and
-receipt time**, the original payload, classification (**exact repeat** → `duplicate_of`; **identified correction** →
-`supersedes` + revision number; quarantined invalid frames with a reason), and late-arrival flags. Candles are
-recomputed from these rows by versioned code; each carries **complete/forming** state, coverage, volume quality
-and post-completion revision counts. **Replay** re-applies the stored arrivals in their original order at their
-original receipt times through the same aggregation code, with one replay clock, read-only database access, and
-play / pause / step / speed / seek / return to live.
+**Simulated trading and accounting.** A long-only paper account in SQLite with cash, positions, **orders**
+(pending / filled / rejected, with the reason), **fills** (price, the market observation that supplied it,
+execution time), **realized, unrealized and total P&L**, and a **P&L history** (a row after each fill and at each
+completed 1-minute close while a position is open). Buy, Sell, Close position, Hold and Wait are on the dashboard.
+*Auto-trade the SMA crossover* applies the strategy to the live account: on an upward crossover while flat it buys
+the chosen number of shares, on a downward crossover it closes the position. The assumptions are listed on the
+page (*How the simulation works*) and in §3.
 
-**Working evidence.** Clicking a candle opens an **inspector** listing the observations behind it (which one set
-the open, high, low and close), excluded repeats/corrections, the volume arithmetic, revision history and the SQL
-that reproduces it; any observation opens its **stored SQLite row**. Induced-failure controls cut the upstream
-connection or make SQLite writes fail, and the dashboard shows the resulting state while keeping the last chart.
-README, AGENTS.md, design notes (data flow + schema), verification record and safe startup instructions (no
-credentials needed or stored) are in the repository.
+**Backtesting.** A backtest view replays a recorded day's observations in their original order, decides each
+1-minute candle **at its end with only the arrivals received by then**, fills orders at the next recorded price
+with the same execution engine (on an in-memory copy of the paper tables), and shows the trades, fills, the
+crossover decisions, equity, drawdown, exposure and buy-and-hold over the same span, with a statement of what the
+run establishes and what it leaves uncertain (§5).
+
+**Tests and CI.** 131 backend tests, 24 frontend tests and a 27-check browser SmokeTest (10 from Part 4.1, 17 new)
+that runs on every push in GitHub Actions together with the backend and frontend tests.
 
 ## 2. Key design decisions
 
-1. **Use yfinance to connect, but own the frame loop.** yfinance 1.8.0's `listen()` keeps only decoded data and never
-   re-opens a dropped socket, so frames are read directly (raw message kept) and reconnects use bounded backoff
-   (1 s doubling to 30 s, jitter).
-2. **Identity.** Duplicate = identical decoded payload in every field (price + time alone is not enough: Yahoo sends
-   different updates within one second). Yahoo has no event ids, so no Yahoo message is called a revision; the
-   correction path is tested with a synthetic provider that has ids. Rows are never updated.
-3. **Honest volume.** Yahoo's `day_volume` is a running total, so minute volume = last total in the minute − last
-   total before it (course example: 1011 − 1000 = 11). Shares reported across a boundary are flagged. No baseline,
-   no field (overnight/pre-market), crypto's rolling 24 h figure, or a falling total → **unknown, never zero**.
-   Checked live: the stream's total matched Yahoo's quote volume and an independent quote (CNBC, AAPL 14.38M at
-   12:39 ET), while Yahoo's 1-minute history summed 2–5× higher — so provider history is never mixed into these candles.
-4. **Completion ≠ coverage ≠ revision.** Complete = the (live or replay) clock passed the interval end, even with no
-   new message. Coverage = minutes with data and connection uptime. Out-of-order rows and corrections are counted
-   separately from ordinary transport delay.
-5. **Snapshot + cursor + subscription ids.** No gap between the snapshot and the first update; stale messages after
-   a symbol/timeframe/mode switch are dropped; slow clients get a fresh snapshot instead of a silent gap.
-6. **Calendars and time.** UTC integers in storage (ms source, µs receipt); NYSE regular session with the official
-   2026–2028 holidays and early closes; DST via zoneinfo; precise Windows clock for receipt times.
+1. **Only completed candles are indicator inputs.** Python receives the candles but uses only those whose interval
+   has ended by the clock in use: the wall clock live, the replay clock in replay, the candle's end in the
+   backtest. A forming candle has no SMA value ("n/a: forming" in the legend) and **cannot trigger a crossover**;
+   its crossover, if any, appears once it has ended. Values are exact decimals; comparisons use full precision and
+   rounding happens only on screen.
+2. **Crossover rule (course prompt 9A).** The first comparable unequal pair sets a side, a tie keeps the last side,
+   and only a change of side is a signal.
+3. **One execution engine** (`backend/app/paper/engine.py`) for manual orders, the live strategy and the backtest,
+   so the accounting tested against the course examples is the accounting the backtest uses.
+4. **Fill at the next observed price, never at the signal's close.** An order remembers the last observation id
+   known when it was submitted and fills at the first later eligible observation. In the backtest the decision is
+   made at the candle's end and filled at the next recorded arrival, which removes the most common look-ahead
+   error.
+5. **Safe retries and atomic updates.** Every request has a request ID (a retry returns the same order), and each
+   fill writes the fill, cash, position and its P&L row in one SQLite transaction on the single writer thread.
+6. **Point-in-time backtest.** Arrivals are applied in ingestion order; a late or corrected row cannot change a
+   decision already made, and each decision recomputes the SMAs from the candles as known at that moment. The
+   recording is read-only; nothing is written to it.
 
-## 3. Verification results
+## 3. Simulation assumptions
+
+Long-only; whole shares; market orders; **zero fees, no spread, no slippage, no partial fills, unlimited
+liquidity**. An accepted order fills completely at the next eligible observed price for its symbol after submission
+(valid, not an exact repeat); its execution time is that observation's receipt time. Cash (buy) and shares (sell)
+are checked at submission and again at the fill. Hold and Wait create no order. P&L uses the **weighted average
+purchase cost**: a sale realizes shares × (fill price − average cost); remaining shares keep the average cost;
+unrealized = open shares × (valuation price − average cost); with no usable price the valuation is shown as
+unavailable. Prices are Yahoo's sampled quotes, not every exchange trade.
+
+## 4. Verification results
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Backend tests | **72 passed** | [verification §4](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#4-automated-tests) |
-| Frontend tests | **17 passed** | same |
-| Browser SmokeTest (one command; screen compared with SQLite read by a separate process) | **10/10** on the submitted code; one earlier run failed 8/10 and was fixed (kept) | [docs/evidence/smoke](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/smoke) |
-| Clean environment (new venv, pinned install, `npm ci`, init, start, tests, SmokeTest) | passed | [verification §8](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#8-fresh-environment) |
-| GitHub Actions on the submitted commit (clean Ubuntu runner: backend tests, frontend tests and build, SmokeTest in Chromium) | **success** (3/3 jobs); one earlier run failed on a timing-dependent test, fixed in this commit | [run 43080119305](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/actions/runs/43080119305) |
-| Course examples (prompts 3, 4, 6, 7, 7A; Activity 1) | all match | [verification §3](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#3-course-prompts-0109) |
-| Real Yahoo payloads (units, repeats, same-second updates, overnight/crypto volume, no futures) | documented | [verification §2](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#2-yahoo-payload-inspection-course-prompt-5) |
-| Live path with feed unavailability, replay, restart (overnight NVDA) | 14/14 checks | [overnight dry run](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/overnight-dryrun-20261111T072857Z) |
-| Live path during the regular session (AAPL, with volume): live update → candle → SQLite row → induced outage → unavailable → replay → restart | **14/14 checks** (fifth run; the four earlier runs and what each revealed are kept) | [run folder](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence/live-20261111T181006Z) · [verification §7](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md#7-live-evidence--us-regular-session-aapl) |
+| SMA and crossover vs the course hand calculation (closes 13, 10, 7, 13, 19, 7, 1; windows 2/3) | 8.5/10, tie 10, **up** 16/13, tie 13, **down** 4/9 — exact | [verification §15]({REPO}/blob/{COMMIT}/docs/verification.md) · `test_indicators.py` |
+| SMA and crossover vs a trusted reference (pandas `rolling().mean()`, 500 closes, two window pairs) | every value within 1e-9; identical crossovers | same |
+| Batch vs incremental (streaming SMA; replay revealing one candle at a time from SQLite) | identical, including warm-up gaps; completed values never change later | same |
+| Unfinished candle | excluded while forming; its crossover appears only after it ends | same |
+| Range indicator (prompt 9B) | Range 2 = 5, Range 3 = 6 at the third candle; window 0 explained; settings survive a restart | same + browser |
+| Paper account vs the course examples (prompts 9C, 9D) | $1,000 → buy 4 @ 100 → $600; sell 1 @ 110 → $710; close @ 105 → **$1,025**; P&L rows **identical** to the course table (realized 25, unrealized −15 at $95, …); retry creates no second order; empty sell rejected; three fills after a restart | same + browser |
+| Backtest correctness | decision at candle end, fill at the next price; a different future or a late row does not change earlier decisions | `test_backtest.py` |
+| Browser SmokeTest (real Edge; screen compared with SQLite read by a separate process; includes a backend restart) | **27/27** in four consecutive runs after the race fix (and one before it); two earlier runs failed and are kept (§6) | [smoke report]({REPO}/blob/{COMMIT}/docs/evidence/smoke/20261120T011349Z/report.json) · [screenshots]({REPO}/tree/{COMMIT}/docs/evidence/smoke/20261120T011349Z) |
+| Real data: live paper order | buy 2 AAPL after hours stayed pending, then filled at the first later AAPL quote ($350.82, observation #101371) | verification §15 |
+| GitHub Actions on the submitted commit (backend tests, frontend tests and build, SmokeTest in Chromium) | see the Actions run for this commit | [Actions]({REPO}/actions) |
 
-## 4. One failure and what changed
+## 5. Backtest result on recorded data, and what it means
 
-During the recorded dry run, replay showed the upstream as **"Stale"** during an induced outage instead of
-**"Unavailable"**. The `connections` table held a row that was never closed, left by an earlier backend that had
-been killed (Windows `terminate()` skips shutdown), so replay believed the connection was still open. Decision:
-stop the backend gracefully (CTRL+BREAK) and, at every startup, close rows a previous process left open, using the
-last receipt as an explicitly *estimated* close time:
+AAPL on 19 Nov 2026, 19:06–00:31 UTC (3,313 recorded Yahoo updates; 43 regular-session 1-minute candles decided),
+SMA 5/20, 10 shares per trade, $10,000: one round trip — bought 10 at $349.20 after the 19:20 upward crossover and
+sold 10 at $349.96 after the 19:42 downward crossover — **+$7.60 (+0.08 %)**, maximum drawdown 0.07 %, in the market
+49 % of the time; buy and hold over the same span: **+0.23 %**.
 
-```sql
-UPDATE connections SET closed_at_us = COALESCE((SELECT MAX(o.receipt_time_us) FROM observations o
-         WHERE o.connection_id = connections.connection_id), opened_at_us, started_at_us),
-       close_reason = 'not closed by its process (stopped abruptly); close time estimated as last receipt'
-WHERE closed_at_us IS NULL
-```
+**What it establishes:** what this exact rule would have done on these recorded prices, with decisions using only
+data that had arrived by each candle's end, filled under the stated assumptions; the accounting is the tested
+engine. **What it leaves uncertain:** one round trip on 43 candles says nothing about whether the rule has an edge;
+it underperformed buy and hold here, and another day, symbol or window could reverse the sign. Zero fees, spread
+and market impact flatter the result; Yahoo's sampled quotes are not every trade; choosing windows after seeing the
+data would overfit. A credible evaluation would need many days, costs and an out-of-sample period.
 
-Verified by a test and by a restart that reconciled three such rows. The regular-session capture itself took five
-runs: each earlier run exposed a problem (a selected candle off screen, a script output crash, an inspector frozen
-during fast replay, a check that raced the live feed) that was fixed before the next. One GitHub Actions run also
-failed on a test that assumed fast disk writes; two tests were rewritten to wait for events instead, with no
-application change. All runs are kept, and the details are in the
-[evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence-log.md) (E13–E19).
+## 6. Failures found and fixed
 
-## 5. Remaining limitations
+- **Out-of-order indicator responses (browser).** One SmokeTest run timed out waiting for "SMA 3": a response
+  requested before *Apply* could arrive after the newer one and redraw the old windows. Fixed with a request
+  sequence number; the four runs after the fix all passed 27/27.
+- **Backtest, end of period.** A candle that ended at the end of the period with no later arrival was never decided;
+  it is now decided at the period end (its order stays pending: no later price exists). Found by the no-look-ahead
+  test.
+- **Backtest, revisions.** Decisions first reused SMA values frozen at earlier candles, so a late revision would not
+  have reached later decisions; each decision now recomputes from the candles as known at that moment.
 
-- Candles are built from **sampled** stream updates, not every exchange trade; Yahoo does not report its delay.
-- Yahoo sends no event ids or corrections, so live corrections cannot be identified (tested synthetically).
-- No futures frames were observed from Yahoo; overnight equities and crypto have no usable per-minute volume.
-- Coverage compares connection times (receipt clock) with candle times (source clock): approximate at the edges.
-- Holiday calendar verified for 2026–2028 only (other years are flagged).
+## 7. Remaining limitations
 
-## 6. Documents
+- Simplified execution (no fees, spread, slippage, partial fills or short selling) and sampled quotes.
+- Backtests cover the days this workstation recorded (gaps while it was not running stay gaps; at most 7 days per
+  run); one-minute bars only for decisions.
+- The live strategy acts only while the backend runs and only on candles completed after it was switched on.
+- P&L history values open positions at completed regular-session closes; after-hours quotes value the position on
+  screen but do not add history rows.
 
-[README](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/README.md) · [AGENTS.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/AGENTS.md) ·
-[Design notes: data flow, schema, contracts](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/design-pipeline.md) ·
-[SQLite schema](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/backend/app/storage/schema.sql) ·
-[Verification record](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/verification.md) ·
-[Evidence log](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence-log.md) · [AI-USE.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/809011adb6ffd52e178ac4f5abcc9626eb6a1062/AI-USE.md) ·
-[Evidence files](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/809011adb6ffd52e178ac4f5abcc9626eb6a1062/docs/evidence)
+## 8. Documents
+
+[README]({REPO}/blob/{COMMIT}/README.md) (setup, usage, assumptions) ·
+[AGENTS.md]({REPO}/blob/{COMMIT}/AGENTS.md) ·
+[Design notes]({REPO}/blob/{COMMIT}/docs/design-pipeline.md) (§12a: indicators, paper account, backtest) ·
+[SQLite schema]({REPO}/blob/{COMMIT}/backend/app/storage/schema.sql) ·
+[Verification record]({REPO}/blob/{COMMIT}/docs/verification.md) (§15) ·
+[Course prompts 9A–9D]({REPO}/tree/{COMMIT}/prompts) ·
+[AI-USE.md]({REPO}/blob/{COMMIT}/AI-USE.md) ·
+[Video + captions]({REPO}/tree/{COMMIT}/docs/evidence/part42-video-20261120T011438Z) ·
+[Part 4.1 report]({REPO}/blob/{COMMIT}/docs/report-part-4-1.md)

@@ -10,6 +10,10 @@
    the page shows with the expected values and with SQLite queried separately.
 5. Stops only the backend it started; writes a JSON report and screenshots to
    docs/evidence/smoke/<UTC timestamp>/. Exit code 0 means every check passed.
+
+Part 4.2 checks use more SYNTHETIC fixtures in the same disposable database: NVDA closes 13, 10, 7, 13, 19, 7, 1 (the
+course's SMA hand example), MSFT (high, low) candles (12, 9), (15, 10), (13, 11) (prompt 9B), and SPY prices supplied
+through the localhost-only synthetic test feed (LMW_TEST_FEED=1) for the prompt 9C/9D paper account.
 """
 
 from __future__ import annotations
@@ -44,6 +48,190 @@ def text(page, selector: str) -> str:
     return page.locator(selector).first.inner_text().strip()
 
 
+SYMBOLS = "AAPL,MSFT,NVDA,SPY"
+HAND = ("13", "10", "7", "13", "19", "7", "1")
+RANGES = (("12", "9"), ("15", "10"), ("13", "11"))
+
+
+def seed_part42(db: Path) -> None:
+    """SYNTHETIC fixture rows for the Part 4.2 browser checks (2026-11-09, 10:00 ET onwards)."""
+    rec = FixtureRecorder(db, symbols=("MSFT", "NVDA"))
+    for i, close in enumerate(HAND):  # one price per minute at :30 -> that minute's close
+        rec.send(f"2026-11-09T15:{i:02d}:30Z", close, None, recv=f"2026-11-09T15:{i:02d}:31Z", symbol="NVDA")
+    for i, (hi, lo) in enumerate(RANGES):
+        rec.send(f"2026-11-09T15:{i:02d}:10Z", hi, None, recv=f"2026-11-09T15:{i:02d}:11Z", symbol="MSFT")
+        rec.send(f"2026-11-09T15:{i:02d}:40Z", lo, None, recv=f"2026-11-09T15:{i:02d}:41Z", symbol="MSFT")
+    rec.close()
+
+
+def sql(db: Path, query: str) -> list:
+    return json.loads(cli("sql", query, db_path=db))
+
+
+API_JS = """async ([m, p, b]) => { const r = await fetch(p, {method: m, headers: {'Content-Type': 'application/json'},
+    body: b ? JSON.stringify(b) : undefined}); return {status: r.status, body: await r.json()} }"""
+
+
+def api(page, method: str, path: str, body=None):
+    return page.evaluate(API_JS, [method, path, body])
+
+
+def wait_text(page, selector: str, value: str, timeout: int = 15000) -> None:
+    page.wait_for_function("([s, v]) => document.querySelector(s)?.innerText === v", arg=[selector, value],
+                           timeout=timeout)
+
+
+def wait_contains(page, selector: str, value: str, timeout: int = 15000) -> None:
+    page.wait_for_function("([s, v]) => (document.querySelector(s)?.innerText || '').includes(v)",
+                           arg=[selector, value], timeout=timeout)
+
+
+def select_account(page, aid: int) -> None:
+    page.wait_for_function("(a) => [...document.querySelectorAll(\"select[aria-label='Paper account'] option\")]"
+                           ".some(o => o.value == String(a))", arg=aid)
+    page.select_option("select[aria-label='Paper account']", str(aid))
+
+
+def part42_checks(page, backend, db: Path, port: int, backend_args: dict, out_dir: Path):
+    """Part 4.2 in the browser: SMA crossover (9A), named indicators (9B), paper account (9C/9D), backtest."""
+    # ---- 9A: SMA 2/3 on the hand example; values computed by Python on completed candles
+    page.select_option("select[aria-label='Instrument']", "NVDA")
+    page.wait_for_selector(".overlay", state="detached", timeout=15000)
+    page.fill("input[aria-label='Short SMA window']", "2")
+    page.fill("input[aria-label='Long SMA window']", "3")
+    page.locator("form.pair button").click()
+    wait_text(page, "[data-ind='SMA 3'] b", "9.000")
+    legend = {k: text(page, f"[data-ind='{k}'] b") for k in ("SMA 2", "SMA 3")}
+    want_legend = {"SMA 2": "4.000", "SMA 3": "9.000"}
+    check("9A: latest completed NVDA candle shows SMA 2 = 4 and SMA 3 = 9", legend == want_legend, want_legend, legend)
+    vals = api(page, "GET", "/api/indicators/values?symbol=NVDA&timeframe=1m")["body"]
+    got = [(c["start_ms"], c["side"], c["short"], c["long"]) for c in vals["crossovers"]]
+    want = [(1794236640000, "up", "16", "13"), (1794236760000, "down", "4", "9")]
+    check("9A: two crossovers drawn: up at 10:04 ET (16 > 13), down at 10:06 ET (4 < 9)", got == want, want, got)
+    warm = [v["value"] for v in vals["sma_long"][:3]]
+    check("9A: warm-up gaps until 3 completed candles exist", warm == [None, None, "10"], [None, None, "10"], warm)
+    page.screenshot(path=str(out_dir / "05-sma-crossover-nvda.png"))
+
+    # ---- 9B: "Range 2" and "Range 3" on MSFT (high, low) = (12, 9), (15, 10), (13, 11)
+    page.select_option("select[aria-label='Instrument']", "MSFT")
+    page.wait_for_selector(".overlay", state="detached", timeout=15000)
+    for name, window in (("Range 2", "2"), ("Range 3", "3")):
+        page.select_option("select[aria-label='Indicator type']", "range")
+        page.fill("input[aria-label='Indicator name']", name)
+        page.fill("input[aria-label='Indicator window']", window)
+        page.locator("form.add button[type=submit]").click()
+        page.wait_for_selector(f".chip-ind:has-text('{name}')")
+    wait_text(page, "[data-ind='Range 3'] b", "6.000")
+    ranges = {k: text(page, f"[data-ind='{k}'] b") for k in ("Range 2", "Range 3")}
+    want_r = {"Range 2": "5.000", "Range 3": "6.000"}
+    check("9B: at the third candle Range 2 = 5 and Range 3 = 6", ranges == want_r, want_r, ranges)
+    page.fill("input[aria-label='Indicator name']", "Range 0")
+    page.fill("input[aria-label='Indicator window']", "0")
+    page.locator("form.add button[type=submit]").click()
+    page.wait_for_selector(".ind .err")
+    err = text(page, ".ind .err")
+    chips = page.locator(".chip-ind").count()
+    check("9B: window 0 is explained and the valid indicators stay", "at least 1" in err and chips == 2,
+          "error + 2 indicators", f"{err} | {chips} indicators")
+    page.screenshot(path=str(out_dir / "06-range-indicators-msft.png"))
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector(".chip-ind")
+    page.select_option("select[aria-label='Instrument']", "MSFT")
+    wait_text(page, "[data-ind='Range 2'] b", "5.000")
+    stored = [r["name"] for r in sql(db, "SELECT name FROM indicator_configs ORDER BY config_id")]
+    check("9B: both configurations return after a refresh (and are in SQLite)",
+          stored == ["Range 2", "Range 3"] and page.locator(".chip-ind").count() == 2, ["Range 2", "Range 3"], stored)
+
+    # ---- 9C/9D: disposable $1,000 account; known SPY prices supplied in sequence by the synthetic test feed
+    aid = api(page, "POST", "/api/paper/accounts", {"name": "Course 9C", "starting_cash": "1000"})["body"]["account_id"]
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("select[aria-label='Paper account']")
+    page.select_option("select[aria-label='Instrument']", "SPY")
+    select_account(page, aid)
+    wait_text(page, "[data-field='cash']", "$1,000.00")
+
+    def trade(action, qty, price, cash):
+        if qty is not None:
+            page.fill("input[aria-label='Order quantity']", str(qty))
+        page.locator(".paper .order button", has_text=action).first.click()
+        wait_contains(page, "[data-field='order-message']", "pending")
+        api(page, "POST", "/api/admin/test-observation", {"symbol": "SPY", "price": price})
+        wait_text(page, "[data-field='cash']", cash)
+
+    trade("Buy", 4, "100", "$600.00")
+    shares = text(page, "[data-field='shares-SPY']")
+    check("9C: buy 4 at $100 -> cash $600, 4 shares", shares == "4 sh", "4 sh", shares)
+    trade("Sell", 1, "110", "$710.00")
+    shares = text(page, "[data-field='shares-SPY']")
+    check("9C: sell 1 at $110 -> cash $710, 3 shares", shares == "3 sh", "3 sh", shares)
+    trade("Close position", None, "105", "$1,025.00")
+    n = page.locator("[data-field='shares-SPY']").count()
+    check("9C: close at $105 -> cash $1,025, 0 shares", n == 0, "no SPY position shown", n)
+    page.fill("input[aria-label='Order quantity']", "1")
+    page.locator(".paper .order button", has_text="Sell").first.click()
+    wait_contains(page, "[data-field='order-message']", "rejected")
+    msg = text(page, "[data-field='order-message']")
+    check("9C: selling from the empty account is rejected with a reason", "exceeds the 0 shares" in msg,
+          "rejected: exceeds the 0 shares", msg)
+    body = {"request_id": "smoke-retry", "symbol": "SPY", "action": "sell", "quantity": 1}
+    first = api(page, "POST", f"/api/paper/accounts/{aid}/orders", body)["body"]
+    again = api(page, "POST", f"/api/paper/accounts/{aid}/orders", body)["body"]
+    check("9C: retrying the same request returns the same order",
+          first["created"] and not again["created"] and first["order"]["order_id"] == again["order"]["order_id"],
+          "same order_id, created once", [first["order"]["order_id"], again["order"]["order_id"], again["created"]])
+    fills = [(f["price"], f["cash_after"], f["shares_after"]) for f in
+             sql(db, f"SELECT price, cash_after, shares_after FROM paper_fills WHERE account_id = {aid} ORDER BY fill_id")]
+    want_f = [("100", "600", 4), ("110", "710", 3), ("105", "1025", 0)]
+    check("9C: SQLite (separate process) has exactly these three fills", fills == want_f, want_f, fills)
+    pnl = [(r["cash"], r["shares"], r["realized"], r["unrealized"], r["total"]) for r in
+           sql(db, f"SELECT cash, shares, realized, unrealized, total FROM paper_pnl WHERE account_id = {aid} "
+                   "AND event = 'fill' ORDER BY row_id")]
+    want_p = [("600", 4, "0", "0", "0"), ("710", 3, "10", "30", "40"), ("1025", 0, "25", "0", "25")]
+    check("9D: P&L rows after each fill (cash, shares, realized, unrealized, total)", pnl == want_p, want_p, pnl)
+    ui_rows = page.locator(".paper .pnl tbody tr[data-row]").count()
+    db_rows = sql(db, f"SELECT COUNT(*) AS n FROM paper_pnl WHERE account_id = {aid}")[0]["n"]
+    check("9D: the P&L history table shows every SQLite row", ui_rows == db_rows, db_rows, ui_rows)
+    page.locator(".paper").scroll_into_view_if_needed()
+    page.screenshot(path=str(out_dir / "07-paper-account-9c-9d.png"))
+
+    backend.stop()  # restart: the account must come back from SQLite
+    backend = Backend(db, port, **backend_args).start()
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("select[aria-label='Paper account']")
+    select_account(page, aid)
+    wait_text(page, "[data-field='cash']", "$1,025.00")
+    after = sql(db, f"SELECT COUNT(*) AS n FROM paper_fills WHERE account_id = {aid}")[0]["n"]
+    check("9C: after a backend restart: cash $1,025 on screen and exactly three fills in SQLite", after == 3, 3, after)
+
+    # ---- Backtest on the NVDA hand-example recording (SMA 2/3, decided at candle ends, filled at the next price)
+    page.locator("button", has_text="Backtest →").click()
+    page.select_option("select[aria-label='Backtest symbol']", "NVDA")
+    page.wait_for_function("(document.querySelector(\"select[aria-label='Recorded period']\")?.value || '')"
+                           ".startsWith('2026-11-09')")
+    page.fill("input[aria-label='Backtest short SMA']", "2")
+    page.fill("input[aria-label='Backtest long SMA']", "3")
+    page.fill("input[aria-label='From (UTC)']", "2026-11-09T15:00")
+    page.fill("input[aria-label='To (UTC)']", "2026-11-09T15:10")
+    page.locator("button", has_text="Run backtest").click()
+    page.wait_for_selector(".bt .cards", timeout=20000)
+    saved = api(page, "GET", "/api/backtests?limit=1")["body"][0]
+    sm = saved["summary"]
+    shown = " ".join(text(page, ".bt .cards").split())
+    equity = f"${float(sm['ending_equity']):,.2f}"
+    check("backtest: the page shows the saved run (round trips, ending equity)",
+          f"Round trips {sm['round_trips']}" in shown and equity in shown, {k: sm[k] for k in ("round_trips", "ending_equity")},
+          shown[:240])
+    run_rows = api(page, "GET", f"/api/backtests/{saved['run_id']}")["body"]
+    fills = [(f["side"], f["price"]) for f in run_rows["fills"]]
+    # up-cross on the 10:04 candle, decided at 10:05:00, filled at the next recorded price (10:05:30, 7); the
+    # down-cross decided at 10:07:00 has no later price in the recording, so that close stays pending.
+    check("backtest: buy fills at the next recorded price after the decision; the close stays pending",
+          fills == [("buy", "7")] and sm["pending_at_end"] == 1, [("buy", "7"), "1 pending"], [fills, sm["pending_at_end"]])
+    page.screenshot(path=str(out_dir / "08-backtest-nvda.png"))
+    page.evaluate("document.querySelector('.bt .back').click()")
+    return backend
+
+
 def run(args) -> int:
     from playwright.sync_api import sync_playwright
 
@@ -57,8 +245,10 @@ def run(args) -> int:
     for t, p, v, r, kw in SCRIPT:
         rec.send(t, p, v, recv=r, **kw)
     rec.close()
+    seed_part42(db)
     port = free_port()
-    backend = Backend(db, port, live=False, log_path=out_dir / "backend.log").start()
+    backend_args = dict(live=False, symbols=SYMBOLS, log_path=out_dir / "backend.log", extra_env={"LMW_TEST_FEED": "1"})
+    backend = Backend(db, port, **backend_args).start()
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=None if args.browser == "chromium" else args.browser,
@@ -124,6 +314,7 @@ def run(args) -> int:
             page.get_by_role("button", name="Return to live").click()
             page.wait_for_function("document.querySelector('.mode-badge').innerText.includes('LIVE')")
             check("return to live", True, "LIVE", text(page, ".mode-badge"))
+            backend = part42_checks(page, backend, db, port, backend_args, out_dir)
             browser.close()
     except Exception as exc:
         check("smoke test ran to completion", False, "no exception", f"{type(exc).__name__}: {exc}")

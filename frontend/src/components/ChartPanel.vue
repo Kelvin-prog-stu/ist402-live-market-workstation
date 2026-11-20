@@ -9,6 +9,10 @@
         <span>C <b class="num" :class="shown.close >= shown.open ? 'up' : 'down'">{{ fmtPrice(shown.close, decimals) }}</b></span>
         <span>V <b class="num">{{ shown.volume == null ? 'unknown' : fmtNum(shown.volume) }}</b>
           <i v-if="shown.meta.volume_status !== 'derived' && shown.meta.volume_status !== 'reported'">({{ shown.meta.volume_status }})</i></span>
+        <template v-if="indAt">
+          <span v-for="x in indAt" :key="x.label" class="ind-v" :data-ind="x.label"><i :style="{ background: x.color }"></i>{{ x.label }}
+            <b class="num">{{ x.value == null ? (shown.meta.complete ? 'warm-up' : 'n/a: forming') : Number(x.value).toFixed(x.digits) }}</b></span>
+        </template>
         <span class="state" :class="shown.meta.complete ? 'complete' : 'forming'">{{ shown.meta.complete ? 'complete' : 'forming' }}</span>
         <span class="muted">{{ shown.meta.observation_count }} updates</span>
       </template>
@@ -38,12 +42,25 @@ import { fmtDateTime, fmtNum, fmtPrice } from '../lib/format.js'
 const props = defineProps({
   tz: String, mode: String, loading: Boolean, empty: Boolean, emptyText: String, atLatest: Boolean,
   latest: Object, hover: Object, timeframe: String, decimals: { type: Number, default: 2 },
+  indicators: Object,
 })
 const emit = defineEmits(['hover', 'select', 'at-latest', 'move'])
 const host = ref(null)
 let adapter = null
 
 const shown = computed(() => props.hover || props.latest)
+// Indicator values at the candle under the pointer (or the latest): exact values from Python, rounded for display.
+const indAt = computed(() => {
+  const v = props.indicators
+  const t = shown.value?.meta.start_ms
+  if (!v || t == null) return null
+  const at = (rows) => rows.find((r) => r.start_ms === t)?.value ?? null
+  return [
+    { label: `SMA ${v.pair.short}`, value: at(v.sma_short), color: 'var(--sma-short)', digits: 3 },
+    { label: `SMA ${v.pair.long}`, value: at(v.sma_long), color: 'var(--sma-long)', digits: 3 },
+    ...v.indicators.map((i) => ({ label: i.name, value: at(i.values || []), color: 'var(--ink-3)', digits: 3 })),
+  ]
+})
 
 onMounted(() => {
   adapter = new ChartAdapter(host.value, {
@@ -74,6 +91,7 @@ defineExpose({
   applyChanged: (changed, removed, all) => adapter?.applyChanged(changed, removed, all),
   select: (start) => adapter?.select(start),
   setDecisions: (list) => adapter?.setDecisions(list),
+  setIndicators: (values) => adapter?.setIndicators(values),
   visibleFacts: () => adapter?.visibleFacts() ?? null,
   capture: () => adapter?.capture() ?? Promise.resolve(null),
 })

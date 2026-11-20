@@ -41,6 +41,9 @@ backend/app/api/          FastAPI REST routes and the /ws WebSocket protocol (th
 backend/app/decisions/    Decision API (Activity 3): question.py (what is asked), provider.py (OpenAI), service.py,
                           flow.py (one capture -> one saved decision; used by the button and BabyBot)
 backend/app/agent/        BabyBot (Activity 4): babybot.py (instructions, 2 tools, tool loop), store.py (RAM history)
+backend/app/indicators/   Part 4.2: core.py (indicator interface, SMA, range, crossover), service.py (values)
+backend/app/paper/        Part 4.2: engine.py (orders, fills, P&L), live.py (fills, valuations, strategy),
+                          backtest.py (point-in-time SMA crossover backtest)
 backend/app/watchlist/    Activity 5: evidence.py (frozen captures), agents.py (Scanner/Decision prompts + tools),
                           coordinator.py (cycle, validation, monitor sessions, limits, activity log)
 backend/app/calendars.py  NYSE regular session, holidays/early closes (official 2026-2028 list), DST
@@ -49,14 +52,15 @@ scripts/                  dev.py, smoke_test.py, capture_evidence.py, make_video
                           source_manifest.py, services.py
 .github/workflows/        tests.yml (pytest, vitest, build, SmokeTest on every push)
 docs/                     design-pipeline.md, verification.md, evidence-log.md, evidence/
-report.md, AI-USE.md      Canvas report (the only file uploaded) and the tool/model disclosure
+report.md, AI-USE.md      Canvas report for the current part (the only file uploaded) and the disclosure;
+                          docs/report-part-4-1.md is the submitted Part 4.1 report
 ```
 
 ## Validation commands (run from the project root unless noted)
 
 | Check | Command |
 | --- | --- |
-| Backend tests (114) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
+| Backend tests (131) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
 | Frontend tests | `cd frontend && npm test` |
 | Frontend build | `cd frontend && npm run build` |
 | SmokeTest | `<venv>\Scripts\python.exe scripts\smoke_test.py` |
@@ -131,6 +135,17 @@ BabyBot chat agent (In-class Activity 4)
 - BabyBot gets chart details and tool results, never the PNG. `ANTHROPIC_API_KEY` stays in `.env`.
 - History lives in backend RAM per conversation ID (cleared on restart); a failed turn leaves it unchanged.
 - The dashboard applies a chat assessment to the chart only if the chart context is unchanged.
+
+Part 4.2: indicators, paper account, backtest
+- Indicators take COMPLETED candles only (end <= clock) and return one value or a gap per candle; compare at
+  full precision (Decimal), round only for display. Live, replay, backtest use the same functions.
+- Crossover: first comparable unequal pair sets the side, ties keep it, only a change of side is a signal.
+- One execution engine (`paper/engine.py`) for manual orders, the live strategy and the backtest. Orders fill
+  at the next eligible observation after submission (higher obs_id), never at the signal candle's close.
+  Fill + cash + position + P&L row in one transaction; request_id makes retries idempotent.
+- Backtests read the recording read-only and write only to an in-memory copy of the paper tables; a decision
+  uses only arrivals received before the candle's end.
+- The synthetic test feed (LMW_TEST_FEED=1) is for disposable test databases with the live feed off only.
 
 Watchlist agents (In-class Activity 5)
 - Captures are written once per ticker per cutoff (`watchlist_captures`); bars come from observations received

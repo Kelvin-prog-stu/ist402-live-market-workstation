@@ -355,3 +355,70 @@ Activity verification table, covered with labelled synthetic data and test doubl
 | Stop during a run | slow Decision API (1 s) + Stop: result labelled late, no completed assessment, session stopped, next cycle 409 |
 | Session limit reached | limit 3: scanner (2) + decision agent (1) use it; the Decision API call is refused; state `limit_reached`; next cycle 409 |
 | Repeated delivery | two `assess_chart` calls in one turn: one Decision API call, one duplicate logged, one assessment |
+
+## 15. Part 4.2 — indicators, paper trading, backtesting (2026-11-19/20, laptop)
+
+Code: `backend/app/indicators/` (SMA, rolling range, crossover; batch and incremental), `backend/app/paper/`
+(execution engine, live trader, backtest), `backend/app/api/part42.py`; Vue `IndicatorBar`, `PaperPanel`,
+`BacktestView`. Schema v4 adds `indicator_configs`, `chart_settings`, `paper_*` and `backtest_runs` (the local
+database was upgraded in place; existing rows untouched). No new application dependency; pandas (already installed
+with yfinance) is used only as the test reference. Playwright's ffmpeg (v1013, approved download, outside the
+project) records the video.
+
+### Indicators (prompts 9A, 9B)
+
+| Check | Command / place | Expected | Observed |
+| --- | --- | --- | --- |
+| Course hand calculation | `test_course_hand_calculation` | closes 13, 10, 7, 13, 19, 7, 1, windows 2/3: 3rd 8.5 / 10; 4th tie 10; 5th up 16 / 13; 6th tie 13; 7th down 4 / 9 | exactly these values and signals ✔ |
+| Trusted reference | `test_sma_and_crossovers_match_pandas_reference` (500 synthetic closes; windows 5/20 and 3/8) | pandas `rolling().mean()`; side = sign(short − long), ties carried forward | every value within 1e-9 (ours is exact `Decimal`); identical crossover lists ✔ |
+| Batch vs incremental | `test_incremental_equals_batch_including_warmup_gaps` (300 closes, 3 window pairs) | streaming SMA/crossover = batch, incl. warm-up gaps | identical ✔ |
+| Batch vs replay, one candle at a time | `test_replay_one_candle_at_a_time_matches_batch` | values from observations up to each replay cursor = final batch; a completed value never changes later | identical; crossovers at each step = prefix of the final list ✔ |
+| Unfinished candle | `test_unfinished_candle_never_produces_a_confirmed_crossover` | forming 8th minute (price 40) excluded at 15:07:40; used once it ends | only 15:04 up / 15:06 down while forming; 15:07 up (20.5 > 16) only after 15:08:00 ✔ |
+| Range example (9B) | `test_course_range_example_and_validation` | (12,9), (15,10), (13,11): Range 2 = 5 and Range 3 = 6 at the third candle | 5 and 6 ✔; windows 0, −1, 2.5, "x", 501 and short ≥ long rejected with messages ✔ |
+| Configs in SQLite (9B) | `test_range_indicators_through_the_api_and_after_restart` | two configs survive a new backend; window 0 → 400; duplicate name → 400 | ✔ |
+| Browser (SmokeTest) | NVDA hand-example fixture, MSFT range fixture | legend SMA 2 = 4.000, SMA 3 = 9.000; crossovers up 10:04 ET, down 10:06 ET; Range 2 = 5.000, Range 3 = 6.000; window 0 explained, both indicators kept; configs back after reload | all ✔ (`smoke/20261120T010427Z`, screenshots 05, 06) |
+| Real data (built-in browser) | live AAPL 1m, SMA 5/20 | lines and ▲/▼ markers drawn from Python values | 263 completed candles, 9 crossovers; legend SMA 5 349.752 / SMA 20 349.957 at 14:48 ET ✔ |
+
+How unfinished candles are handled: Python receives every candle but uses only those whose interval has ended by
+the clock in use (wall clock live, replay clock in replay, the candle's end in the backtest). A forming candle has no
+SMA value ("n/a: forming" in the legend), is not drawn on the SMA lines and cannot produce a crossover; its
+crossover, if any, appears once the candle has ended.
+
+### Paper account (prompts 9C, 9D)
+
+| Check | Command / place | Expected | Observed |
+| --- | --- | --- | --- |
+| 9C sequence | `test_course_9c_buy_sell_close_retry_and_empty_sell` | $1,000: buy 4 @ 100 → $600 / 4; sell 1 @ 110 → $710 / 3; close @ 105 → $1,025 / 0; retry → same order; empty sell rejected; exactly 3 fills after reopening | ✔ |
+| 9D P&L rows | `test_course_9d_profit_and_loss_rows` | course table 600/4/0/0/0 · 600/4/0/40/40 · 710/3/10/30/40 · 710/3/10/−15/−5 · 1025/0/25/0/25 | identical ✔; reprocessing a valuation event keeps one row ✔ |
+| Average cost, unavailable valuation | `test_average_cost_partial_sale_and_unavailable_valuation` | 2 @ 100 + 2 @ 110 → avg 105; sell 1 @ 120 → realized 15, remaining avg 105; no price → "unavailable" | ✔ |
+| Fill rules | `test_fill_rules_pending_next_price_repeats_and_cash_recheck` | no fill from a price known before submission, an exact repeat or an invalid frame; one fill even if reprocessed; cash rechecked at fill | ✔ |
+| API + restart | `test_paper_api_with_the_synthetic_test_feed` | same sequence over HTTP; hold/wait create no order; reused request_id with a different order → 409; test feed refused when off | ✔ |
+| Browser (SmokeTest) | SPY, synthetic test feed | UI cash/shares after each step; rejection message; retry; SQLite (separate process) fills and fill P&L rows; UI P&L rows = SQLite rows; after a backend restart cash $1,025 and 3 fills | all ✔ (`smoke/20261120T010427Z`, screenshot 07) |
+| Real data | live paper account, buy 2 AAPL after hours (00:54 UTC on 20 Nov) | pending until the next observed AAPL price | filled 2 @ 350.82 by observation #101371 (the first AAPL arrival after submission); cash 10,000 → 9,298.36 ✔ |
+
+### Backtest
+
+| Check | Command / place | Expected | Observed |
+| --- | --- | --- | --- |
+| Decision time and fill | `test_decisions_at_candle_end_and_fills_at_the_next_price` | up-cross on 15:04 decided at 15:05:00, filled at 15:05:05 at 7.5 (next price, not the 19 close); round trip −$50 | ✔; P&L rows fill / valuation 7 / valuation 1 / fill ✔ |
+| Batch on final candles | `test_signals_match_batch_on_the_final_candles` | recorded decisions = batch SMA/crossovers | ✔ |
+| No look-ahead | `test_no_look_ahead_future_data_does_not_change_earlier_decisions` | a different future leaves earlier decisions and fills unchanged | ✔ |
+| Late arrival | `test_late_arrival_after_a_decision_does_not_change_it` | a 15:04 row arriving at 15:05:40 does not change the 15:04 decision | ✔ (close 19, signal up) |
+| API | `test_backtest_api_saves_and_reloads_a_run` | saved and reloadable; invalid windows/period → 400 | ✔ |
+| Browser (SmokeTest) | NVDA fixture, SMA 2/3 | page = saved run; buy fills at 7 (next price); the close decided at 10:07 stays pending (no later price) | ✔ (screenshot 08) |
+| Real data | AAPL 2026-11-19 19:06–00:31 UTC, SMA 5/20, 10 shares, $10,000 (3,313 recorded arrivals, 0.6 s) | trades and metrics | 43 candles decided, 2 crossovers: buy 10 @ 349.20 (19:21:01), sell 10 @ 349.96 (19:43:00); realized +$7.60 (+0.08 %), max drawdown 0.07 %, exposure 48.8 %; buy & hold +0.23 % |
+
+Two backtest bugs were found by these tests and fixed before the results above: a candle that ended at the end of
+the period with no later arrival was never decided (now decided at the period end), and decisions first reused SMA
+values frozen at earlier candles, so a late revision would not have reached later decisions (now each decision
+recomputes from the candles as known at that moment).
+
+### Suites, browser tests, CI, video
+
+| Check | Command | Expected | Observed |
+| --- | --- | --- | --- |
+| Backend suite | `cd backend; PY -m pytest` | all pass | **131 passed** ✔ |
+| Frontend | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
+| SmokeTest | `PY scripts\smoke_test.py` | 27/27 | `20261120T005913Z`: 25/27 — two script errors (expected a round trip the 7-candle fixture cannot complete; a click intercepted). `20261120T010055Z`: failed waiting for SMA 3 — a real race: an older indicator response (from before *Apply*) could overwrite a newer one; fixed with a request sequence number in `App.vue`. Then `010141Z`, `010251Z`, `010338Z`, `010427Z`, `011349Z`: **27 passed** ✔ |
+| GitHub Actions | push | backend, frontend, SmokeTest (Chromium) | **pending** until pushed |
+| Video | `PY scripts\part42_video.py` | 30–60 s | `part42-video-20261120T011438Z/part42-demo.webm`, **48.8 s**, 1280×720 VP9; captions drawn in the page and in `captions.srt` ✔ |

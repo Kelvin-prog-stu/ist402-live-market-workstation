@@ -16,7 +16,9 @@ from . import APP_VERSION
 from .agent.store import ConversationStore
 from .api.chat import chat_key_configured as _chat_configured, router as chat_router
 from .api.routes import router
+from .api.part42 import router as part42_router
 from .api.watchlist import router as watchlist_router
+from .paper.live import LiveTrader, ensure_default_account, on_observation
 from .watchlist.coordinator import SessionStore
 from .api.ws import ws_endpoint
 from .config import PROJECT_DIR, Settings, load_settings
@@ -80,6 +82,8 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
         app.state.chat_client_factory = chat_client_factory
         app.state.conversations = ConversationStore()  # BabyBot history: RAM only, cleared on restart
         app.state.monitor_sessions = SessionStore()    # watchlist monitor sessions: RAM only
+        app.state.trader = LiveTrader()                 # Part 4.2: valuations + SMA strategy at candle completion
+        ensure_default_account(writer)
         app.state.feed = feed
         app.state.hub = hub
         app.state.collector = None
@@ -90,6 +94,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
             else:
                 factory, norm, lib = stream_factory, normalizer, client_library or "test stream"
             collector = Collector(settings, writer, hub, feed, factory, norm, provider, lib, provenance)
+            collector.after_commit = on_observation  # fill pending paper orders at each committed price
             app.state.collector = collector
             await collector.start()
 
@@ -98,6 +103,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
                 await asyncio.sleep(settings.heartbeat_s)
                 try:
                     hub.tick()
+                    await app.state.trader.tick(app.state)
                     if app.state.collector is not None:
                         await app.state.collector.periodic()
                 except Exception:  # keep the heartbeat alive; errors are logged
@@ -116,6 +122,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
     app.include_router(router)
     app.include_router(chat_router)
     app.include_router(watchlist_router)
+    app.include_router(part42_router)
     app.add_api_websocket_route("/ws", ws_endpoint)
     dist = PROJECT_DIR / "frontend" / "dist"
     if dist.is_dir():

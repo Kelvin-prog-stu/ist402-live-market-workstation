@@ -1,0 +1,343 @@
+{
+  "ran_at_utc": "20261120T005913Z",
+  "browser": "msedge",
+  "database": "disposable synthetic fixture (deleted with temp dir)",
+  "checks": [
+    {
+      "check": "header shows upstream state for a replay-only backend",
+      "result": "PASS",
+      "expected": "Live off",
+      "observed": "\u2013\nUpstream\nLive off"
+    },
+    {
+      "check": "CSV 09:31 ET candle close (prompt 4)",
+      "result": "PASS",
+      "expected": "101.00",
+      "observed": "101.00"
+    },
+    {
+      "check": "CSV 09:31 ET candle volume (prompt 4)",
+      "result": "PASS",
+      "expected": "850",
+      "observed": "850"
+    },
+    {
+      "check": "inspector high includes the late arrival",
+      "result": "PASS",
+      "expected": "104.50",
+      "observed": "104.50"
+    },
+    {
+      "check": "inspector volume reallocated after the late arrival",
+      "result": "PASS",
+      "expected": "15",
+      "observed": "15"
+    },
+    {
+      "check": "late observation listed and flagged",
+      "result": "PASS",
+      "expected": "row #7 tagged late",
+      "observed": "#7\tclose+high\t10:01:55.000\t10:02:40.000\t45 s\t104.50\t1,026\tlate 35 s"
+    },
+    {
+      "check": "SQLite recomputation matches the screen",
+      "result": "PASS",
+      "expected": [
+        104.5,
+        15
+      ],
+      "observed": [
+        104.5,
+        15
+      ]
+    },
+    {
+      "check": "evidence dialog shows the stored SQLite row",
+      "result": "PASS",
+      "expected": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      },
+      "observed": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      }
+    },
+    {
+      "check": "replay starts with REPLAY label and a replay clock",
+      "result": "PASS",
+      "expected": "replay clock shown",
+      "observed": "10:00:01.300 ET \u00b7 Mon, Nov 9, 2026 \u00b7 1/9 arrivals \u00b7 cursor 1"
+    },
+    {
+      "check": "return to live",
+      "result": "PASS",
+      "expected": "LIVE",
+      "observed": "LIVE"
+    },
+    {
+      "check": "9A: latest completed NVDA candle shows SMA 2 = 4 and SMA 3 = 9",
+      "result": "PASS",
+      "expected": {
+        "SMA 2": "4.000",
+        "SMA 3": "9.000"
+      },
+      "observed": {
+        "SMA 2": "4.000",
+        "SMA 3": "9.000"
+      }
+    },
+    {
+      "check": "9A: two crossovers drawn: up at 10:04 ET (16 > 13), down at 10:06 ET (4 < 9)",
+      "result": "PASS",
+      "expected": [
+        [
+          1794236640000,
+          "up",
+          "16",
+          "13"
+        ],
+        [
+          1794236760000,
+          "down",
+          "4",
+          "9"
+        ]
+      ],
+      "observed": [
+        [
+          1794236640000,
+          "up",
+          "16",
+          "13"
+        ],
+        [
+          1794236760000,
+          "down",
+          "4",
+          "9"
+        ]
+      ]
+    },
+    {
+      "check": "9A: warm-up gaps until 3 completed candles exist",
+      "result": "PASS",
+      "expected": [
+        null,
+        null,
+        "10"
+      ],
+      "observed": [
+        null,
+        null,
+        "10"
+      ]
+    },
+    {
+      "check": "9B: at the third candle Range 2 = 5 and Range 3 = 6",
+      "result": "PASS",
+      "expected": {
+        "Range 2": "5.000",
+        "Range 3": "6.000"
+      },
+      "observed": {
+        "Range 2": "5.000",
+        "Range 3": "6.000"
+      }
+    },
+    {
+      "check": "9B: window 0 is explained and the valid indicators stay",
+      "result": "PASS",
+      "expected": "error + 2 indicators",
+      "observed": "Not added: window must be at least 1 (got 0) | 2 indicators"
+    },
+    {
+      "check": "9B: both configurations return after a refresh (and are in SQLite)",
+      "result": "PASS",
+      "expected": [
+        "Range 2",
+        "Range 3"
+      ],
+      "observed": [
+        "Range 2",
+        "Range 3"
+      ]
+    },
+    {
+      "check": "9C: buy 4 at $100 -> cash $600, 4 shares",
+      "result": "PASS",
+      "expected": "4 sh",
+      "observed": "4 sh"
+    },
+    {
+      "check": "9C: sell 1 at $110 -> cash $710, 3 shares",
+      "result": "PASS",
+      "expected": "3 sh",
+      "observed": "3 sh"
+    },
+    {
+      "check": "9C: close at $105 -> cash $1,025, 0 shares",
+      "result": "PASS",
+      "expected": "no SPY position shown",
+      "observed": 0
+    },
+    {
+      "check": "9C: selling from the empty account is rejected with a reason",
+      "result": "PASS",
+      "expected": "rejected: exceeds the 0 shares",
+      "observed": "Order 4 rejected: sell of 1 exceeds the 0 shares available"
+    },
+    {
+      "check": "9C: retrying the same request returns the same order",
+      "result": "PASS",
+      "expected": "same order_id, created once",
+      "observed": [
+        5,
+        5,
+        false
+      ]
+    },
+    {
+      "check": "9C: SQLite (separate process) has exactly these three fills",
+      "result": "PASS",
+      "expected": [
+        [
+          "100",
+          "600",
+          4
+        ],
+        [
+          "110",
+          "710",
+          3
+        ],
+        [
+          "105",
+          "1025",
+          0
+        ]
+      ],
+      "observed": [
+        [
+          "100",
+          "600",
+          4
+        ],
+        [
+          "110",
+          "710",
+          3
+        ],
+        [
+          "105",
+          "1025",
+          0
+        ]
+      ]
+    },
+    {
+      "check": "9D: P&L rows after each fill (cash, shares, realized, unrealized, total)",
+      "result": "PASS",
+      "expected": [
+        [
+          "600",
+          4,
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "710",
+          3,
+          "10",
+          "30",
+          "40"
+        ],
+        [
+          "1025",
+          0,
+          "25",
+          "0",
+          "25"
+        ]
+      ],
+      "observed": [
+        [
+          "600",
+          4,
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "710",
+          3,
+          "10",
+          "30",
+          "40"
+        ],
+        [
+          "1025",
+          0,
+          "25",
+          "0",
+          "25"
+        ]
+      ]
+    },
+    {
+      "check": "9D: the P&L history table shows every SQLite row",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    },
+    {
+      "check": "9C: after a backend restart: cash $1,025 on screen and exactly three fills in SQLite",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    },
+    {
+      "check": "backtest: the page shows the saved run (one round trip on the hand example)",
+      "result": "FAIL",
+      "expected": {
+        "starting_cash": "10000",
+        "ending_cash": "9930",
+        "shares_held": 10,
+        "mark_price": "1",
+        "mark_source_time_ms": 1794236790000,
+        "ending_equity": "9940",
+        "return_pct": "-0.6",
+        "realized": "0",
+        "unrealized": "-60",
+        "fills": 1,
+        "round_trips": 0,
+        "wins": 0,
+        "losses": 0,
+        "max_drawdown_pct": "0.6",
+        "exposure_pct": 28.57,
+        "buy_and_hold_return_pct": "-92.3077",
+        "candles_decided": 7,
+        "crossovers": 2,
+        "warmup_gaps": 2,
+        "pending_at_end": 1,
+        "rejected": 0
+      },
+      "observed": "Ending equity $9,940.00 -0.60% Realized P&L $0.00 Unrealized (end) \u2212$60.00 10 sh @ $1.00 Round trips 0 0 win \u00b7 0 loss Max drawdown +0.60% exposure 28.57% Buy & hold -92.31% same period, price only Candles decided 7 2 crossovers \u00b7 2 warm-up"
+    },
+    {
+      "check": "smoke test ran to completion",
+      "result": "FAIL",
+      "expected": "no exception",
+      "observed": "TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\".bt .back\")\n    - locator resolved to <button type=\"button\" class=\"link back\" data-v-da614f88=\"\">\u2190 Chart workstation</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <p data-v-da614f88=\"\" class=\"muted small legend\">\u2026</p> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <p data-v-da614f88=\"\" class=\"muted small legend\">\u2026</p> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    54 \u00d7 waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <p data-v-da614f88=\"\" class=\"muted small legend\">\u2026</p> intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n"
+    }
+  ],
+  "passed": 25,
+  "failed": 2
+}

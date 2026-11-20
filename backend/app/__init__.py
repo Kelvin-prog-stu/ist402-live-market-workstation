@@ -5,7 +5,7 @@ code produced the candles it shows.
 """
 
 APP_VERSION = "0.1.0"
-SCHEMA_VERSION = 3  # 2: decisions table (In-class Activity 3); 3: watchlist_captures (In-class Activity 5)
+SCHEMA_VERSION = 4  # 2: decisions (Activity 3); 3: watchlist_captures (Activity 5); 4: Part 4.2 indicators, paper, backtests
 # Bump when the Yahoo payload -> observation mapping changes.
 # yahoo-norm-2: an absent market_hours is labelled "pre" (proto3 omits code 0).
 NORMALIZER_VERSION = "yahoo-norm-2"

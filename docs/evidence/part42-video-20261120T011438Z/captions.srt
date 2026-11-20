@@ -1,0 +1,27 @@
+1
+00:00:01,593 --> 00:00:06,734
+Part 4.2 · Live AAPL (Yahoo Finance, recorded in SQLite). SMA 5 and SMA 20 are computed in Python from COMPLETED 1-minute candles only; ▲ / ▼ mark confirmed crossovers.
+
+2
+00:00:06,734 --> 00:00:09,750
+The forming candle is never an input: its SMA reads 'n/a: forming' and it cannot trigger a crossover. Live, replay and backtest use the same calculation (checked batch vs incremental).
+
+3
+00:00:09,750 --> 00:00:16,281
+Indicator interface: add a named indicator from Vue (type + window, validated in Python, saved in SQLite). Here 'Range 10' = highest high − lowest low of 10 completed candles.
+
+4
+00:00:16,281 --> 00:00:30,250
+Paper account (DISPOSABLE test database · SYNTHETIC prices from the test feed): market orders stay pending and fill at the NEXT observed price · zero fees · weighted average cost.
+
+5
+00:00:30,250 --> 00:00:37,640
+Course example 9C/9D: buy 4 @ 100 → sell 1 @ 110 → close 3 @ 105. Cash $1,025, realized P&L $25. Every fill, cash change and P&L row is one SQLite transaction.
+
+6
+00:00:37,640 --> 00:00:44,125
+Backtest on recorded AAPL (2026-11-19): arrivals replayed in order; each candle decided at its end with only data received by then; fills at the next recorded price.
+
+7
+00:00:44,125 --> 00:00:48,156
+Results: trades, fills, equity, drawdown vs buy & hold. One day of 1-minute candles is far too little to show an edge — the page states what the run establishes and what stays uncertain.

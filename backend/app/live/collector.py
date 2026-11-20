@@ -87,6 +87,7 @@ class Collector:
         self._events_lock = asyncio.Lock()
         self._task: asyncio.Task | None = None
         self._flushing = False
+        self.after_commit = None  # fn(writer_conn, obs) run on the writer thread after each committed row (paper fills)
 
     # ------------------------------------------------------------------ db
     async def _db(self, fn, *args, **kwargs):
@@ -305,6 +306,15 @@ class Collector:
         done = now_us()
         self.feed.on_recorded(done - receipt_us, done, 0)
         self.hub.ingest(obs)
+        await self._after(obs)
+
+    async def _after(self, obs) -> None:
+        if self.after_commit is None:
+            return
+        try:
+            await self._db(self.after_commit, self.conn, obs)
+        except Exception:  # paper trading must never break recording
+            log.exception("after-commit hook failed for obs %s", obs.obs_id)
 
     def _buffer(self, arrival: Arrival, norm) -> None:
         self.backlog.append((arrival, norm))
@@ -336,6 +346,7 @@ class Collector:
                 last_receipt = arrival.receipt_time_us
                 self.feed.recording.committed += 1
                 self.hub.ingest(obs)
+                await self._after(obs)
             if not await self._flush_events():
                 return False
             done = now_us()

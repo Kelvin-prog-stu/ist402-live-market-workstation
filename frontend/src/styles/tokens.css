@@ -25,6 +25,8 @@
   --danger-soft: rgba(239, 107, 107, 0.15);
   --info: #5aa9e6;
   --info-soft: rgba(90, 169, 230, 0.15);
+  --sma-short: #e0a73c;
+  --sma-long: #5aa9e6;
 
   --chart-grid: rgba(231, 234, 238, 0.06);
   --radius: 8px;

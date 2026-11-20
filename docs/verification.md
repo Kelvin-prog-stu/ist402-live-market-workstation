@@ -420,5 +420,5 @@ recomputes from the candles as known at that moment).
 | Backend suite | `cd backend; PY -m pytest` | all pass | **131 passed** ✔ |
 | Frontend | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
 | SmokeTest | `PY scripts\smoke_test.py` | 27/27 | `20261120T005913Z`: 25/27 — two script errors (expected a round trip the 7-candle fixture cannot complete; a click intercepted). `20261120T010055Z`: failed waiting for SMA 3 — a real race: an older indicator response (from before *Apply*) could overwrite a newer one; fixed with a request sequence number in `App.vue`. Then `010141Z`, `010251Z`, `010338Z`, `010427Z`, `011349Z`: **27 passed** ✔ |
-| GitHub Actions | push | backend, frontend, SmokeTest (Chromium) | **pending** until pushed |
+| GitHub Actions | push | backend, frontend, SmokeTest (Chromium) | **passed** on `83273c2` (run [44672337534](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/actions/runs/44672337534), 2026-11-20 04:08 UTC): backend 49 s, frontend 11 s, smoke 1 m 2 s ✔ |
 | Video | `PY scripts\part42_video.py` | 30–60 s | `part42-video-20261120T011438Z/part42-demo.webm`, **48.8 s**, 1280×720 VP9; captions drawn in the page and in `captions.srt` ✔ |

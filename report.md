@@ -1,8 +1,8 @@
 # IST 402 · Assignment 4 · Part 4.2 — Indicators, Simulated Trading, and Backtesting
 
 **Student:** Kelvin Asiedu · **Course:** IST 402 Section 003, Fall 2026
-**GitHub repository:** {REPO} · **Submitted version (commit):** `{COMMIT}`
-**Video (49 s):** {VIDEO}
+**GitHub repository:** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation · **Submitted version (commit):** `83273c2a7ce6936b7611a70f98225bfb868215b2`
+**Video (49 s):** https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/part42-video-20261120T011438Z/part42-demo.webm
 
 The workstation from Part 4.1 (Yahoo Finance stream → SQLite → candles → FastAPI WebSocket → Vue dashboard) now
 derives a simple-moving-average (SMA) crossover signal, applies it in a simulated account, and backtests it on the
@@ -70,16 +70,16 @@ unavailable. Prices are Yahoo's sampled quotes, not every exchange trade.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| SMA and crossover vs the course hand calculation (closes 13, 10, 7, 13, 19, 7, 1; windows 2/3) | 8.5/10, tie 10, **up** 16/13, tie 13, **down** 4/9 — exact | [verification §15]({REPO}/blob/{COMMIT}/docs/verification.md) · `test_indicators.py` |
+| SMA and crossover vs the course hand calculation (closes 13, 10, 7, 13, 19, 7, 1; windows 2/3) | 8.5/10, tie 10, **up** 16/13, tie 13, **down** 4/9 — exact | [verification §15](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/verification.md) · `test_indicators.py` |
 | SMA and crossover vs a trusted reference (pandas `rolling().mean()`, 500 closes, two window pairs) | every value within 1e-9; identical crossovers | same |
 | Batch vs incremental (streaming SMA; replay revealing one candle at a time from SQLite) | identical, including warm-up gaps; completed values never change later | same |
 | Unfinished candle | excluded while forming; its crossover appears only after it ends | same |
 | Range indicator (prompt 9B) | Range 2 = 5, Range 3 = 6 at the third candle; window 0 explained; settings survive a restart | same + browser |
 | Paper account vs the course examples (prompts 9C, 9D) | $1,000 → buy 4 @ 100 → $600; sell 1 @ 110 → $710; close @ 105 → **$1,025**; P&L rows **identical** to the course table (realized 25, unrealized −15 at $95, …); retry creates no second order; empty sell rejected; three fills after a restart | same + browser |
 | Backtest correctness | decision at candle end, fill at the next price; a different future or a late row does not change earlier decisions | `test_backtest.py` |
-| Browser SmokeTest (real Edge; screen compared with SQLite read by a separate process; includes a backend restart) | **27/27** in four consecutive runs after the race fix (and one before it); two earlier runs failed and are kept (§6) | [smoke report]({REPO}/blob/{COMMIT}/docs/evidence/smoke/20261120T011349Z/report.json) · [screenshots]({REPO}/tree/{COMMIT}/docs/evidence/smoke/20261120T011349Z) |
+| Browser SmokeTest (real Edge; screen compared with SQLite read by a separate process; includes a backend restart) | **27/27** in four consecutive runs after the race fix (and one before it); two earlier runs failed and are kept (§6) | [smoke report](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/smoke/20261120T011349Z/report.json) · [screenshots](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/smoke/20261120T011349Z) |
 | Real data: live paper order | buy 2 AAPL after hours stayed pending, then filled at the first later AAPL quote ($350.82, observation #101371) | verification §15 |
-| GitHub Actions on the submitted commit (backend tests, frontend tests and build, SmokeTest in Chromium) | see the Actions run for this commit | [Actions]({REPO}/actions) |
+| GitHub Actions on the submitted commit (backend tests, frontend tests and build, SmokeTest in Chromium) | **passed**: backend, frontend (tests + build) and SmokeTest jobs all green | [Actions run 44672337534](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/actions/runs/44672337534) |
 
 ## 5. Backtest result on recorded data, and what it means
 
@@ -117,12 +117,12 @@ data would overfit. A credible evaluation would need many days, costs and an out
 
 ## 8. Documents
 
-[README]({REPO}/blob/{COMMIT}/README.md) (setup, usage, assumptions) ·
-[AGENTS.md]({REPO}/blob/{COMMIT}/AGENTS.md) ·
-[Design notes]({REPO}/blob/{COMMIT}/docs/design-pipeline.md) (§12a: indicators, paper account, backtest) ·
-[SQLite schema]({REPO}/blob/{COMMIT}/backend/app/storage/schema.sql) ·
-[Verification record]({REPO}/blob/{COMMIT}/docs/verification.md) (§15) ·
-[Course prompts 9A–9D]({REPO}/tree/{COMMIT}/prompts) ·
-[AI-USE.md]({REPO}/blob/{COMMIT}/AI-USE.md) ·
-[Video + captions]({REPO}/tree/{COMMIT}/docs/evidence/part42-video-20261120T011438Z) ·
-[Part 4.1 report]({REPO}/blob/{COMMIT}/docs/report-part-4-1.md)
+[README](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/README.md) (setup, usage, assumptions) ·
+[AGENTS.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/AGENTS.md) ·
+[Design notes](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/design-pipeline.md) (§12a: indicators, paper account, backtest) ·
+[SQLite schema](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/backend/app/storage/schema.sql) ·
+[Verification record](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/verification.md) (§15) ·
+[Course prompts 9A–9D](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/prompts) ·
+[AI-USE.md](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/AI-USE.md) ·
+[Video + captions](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/part42-video-20261120T011438Z) ·
+[Part 4.1 report](https://github.com/kelvinasiedu-programmer/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/report-part-4-1.md)

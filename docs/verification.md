@@ -507,3 +507,12 @@ set-up before the first caption) and was deleted; the script now opens the recor
 | --- | --- | --- | --- |
 | GitHub Actions | push of `85bf783` (2026-12-03) | backend, frontend, SmokeTest (Chromium, MOCKED models) | **passed**: run [47265151872](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/actions/runs/47265151872) — frontend 14 s, backend 51 s, smoke 1 m 28 s ✔ |
 | Fresh clone | `git clone` of the pushed repository into an empty folder (no `.env`); `PY -m pytest`; `npm ci`; `npm test`; `npm run build` | all pass | at `85bf783`: no `.env`; backend tests passed; 24 frontend tests passed; built ✔ |
+
+### Layout update after submission (2026-12-04 UTC)
+
+The student found the dashboard cramped at a large zoom level (the page was locked to the window height, so the chart
+shrank and the AI bot panel was hidden in a small scroll area). The page now scrolls, the chart has a fixed height
+(62 % of the window, 380-760 px), a sticky section bar jumps to Chart / AI trading bot / Paper account / Chart question
+(Activity 3) / Replay & logs, the AI bot panel sits directly under the chart with the bot account and voice controls
+always visible (latest decision preselected), and the chat column stays in view. SmokeTest after the change:
+`20261204T042314Z` **38 passed** ✔; frontend 24 tests and build ✔. Not part of the submitted commit `85bf783`.

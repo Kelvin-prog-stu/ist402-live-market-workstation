@@ -24,8 +24,20 @@
     <Watchlist :instruments="instruments" :feed="feed" :symbol="symbol" :mode="mode" :now="serverNow"
       @select="changeSymbol" />
 
+    <nav class="section-nav" aria-label="Sections">
+      <span class="nav-label">Go to</span>
+      <button v-for="s in sections" :key="s.id" type="button" class="tab" :class="{ active: activeSection === s.id }"
+        :data-nav="s.id" @click="goTo(s.id)">{{ s.label }}</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn sm" @click="backtestOpen = true">Backtest →</button>
+      <button type="button" class="btn sm" @click="watchlistOpen = true">Watchlist agents →</button>
+      <button type="button" class="btn sm" :class="{ primary: !chat.open }" @click="chat.open = !chat.open">
+        {{ chat.open ? 'Hide chat' : 'Chat assistant' }}</button>
+    </nav>
+
     <div class="workspace" :class="{ 'has-drawer': selectedStart != null, 'has-chat': chat.open }">
       <main class="chart-col" aria-label="Chart">
+        <div id="sec-chart" class="section-anchor"></div>
         <IndicatorBar ref="indicatorBar" :pair="pair" @changed="onIndicatorsChanged" />
         <ChartPanel
           id="chart"
@@ -53,6 +65,20 @@
           :decimals="decimals"
           :timeframe="timeframe"
         />
+        <div id="sec-bot" class="section-anchor"></div>
+        <TradingBotPanel
+          :symbol="symbol"
+          :timeframe="timeframe"
+          :mode="mode"
+          :latest-completed="latestCompleted"
+          :replay="replay"
+          :capture="captureAt"
+          @account="botAccountId = $event; paperPanel?.selectAccount($event)"
+          @traded="paperPanel?.refresh()"
+        />
+        <div id="sec-paper" class="section-anchor"></div>
+        <PaperPanel ref="paperPanel" :symbol="symbol" :pair="pair" />
+        <div id="sec-ask" class="section-anchor"></div>
         <DecisionPanel
           :current="decision.current"
           :history="decision.list"
@@ -64,22 +90,6 @@
           :tz="tz"
           @ask="askDecision"
           @select="decision.current = $event"
-        />
-        <div class="col-actions">
-          <button v-if="!chat.open" type="button" class="btn sm" @click="chat.open = true">Open chart assistant (BabyBot)</button>
-          <button type="button" class="btn sm" @click="watchlistOpen = true">Watchlist agents →</button>
-          <button type="button" class="btn sm" @click="backtestOpen = true">Backtest →</button>
-        </div>
-        <PaperPanel ref="paperPanel" :symbol="symbol" :pair="pair" />
-        <TradingBotPanel
-          :symbol="symbol"
-          :timeframe="timeframe"
-          :mode="mode"
-          :latest-completed="latestCompleted"
-          :replay="replay"
-          :capture="captureAt"
-          @account="botAccountId = $event; paperPanel?.selectAccount($event)"
-          @traded="paperPanel?.refresh()"
         />
       </main>
 
@@ -110,6 +120,7 @@
       />
     </div>
 
+    <div id="sec-replay" class="section-anchor"></div>
     <ReplayBar
       :mode="mode"
       :symbol="symbol"
@@ -549,6 +560,29 @@ async function fetchIndicators() {
 // Part 4.3: newest completed candle with Python indicator values (the bot's trigger), and the chart capture
 // through a given cutoff candle (course prompt 10A).
 const botAccountId = ref(null)
+
+// Sticky section bar: jump to a part of the page; the active tab follows the scroll position.
+const sections = [
+  { id: 'chart', label: 'Chart' },
+  { id: 'bot', label: 'AI trading bot' },
+  { id: 'paper', label: 'Paper account' },
+  { id: 'ask', label: 'Chart question (Activity 3)' },
+  { id: 'replay', label: 'Replay & logs' },
+]
+const activeSection = ref('chart')
+function goTo(id) {
+  activeSection.value = id
+  document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+function onScroll() {
+  let current = 'chart'
+  for (const s of sections) {
+    const el = document.getElementById(`sec-${s.id}`)
+    if (el && el.getBoundingClientRect().top <= 120) current = s.id
+  }
+  activeSection.value = current
+}
+window.addEventListener('scroll', onScroll, { passive: true })
 const latestCompleted = computed(() => indicatorValues.value?.sma_short?.at(-1)?.start_ms ?? null)
 async function captureAt(startMs) {
   return chartPanel.value ? chartPanel.value.captureAt(startMs) : null
@@ -783,6 +817,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
   clearInterval(clockTimer)
   socket?.close()
 })

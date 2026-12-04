@@ -2,7 +2,7 @@
   <section class="bot" aria-labelledby="bot-title">
     <header class="b-head">
       <h2 id="bot-title">AI trading bot <span class="muted small">SMA crossover + model decision · simulated paper orders only</span></h2>
-      <label class="small">Account
+      <label class="small acct">Bot account
         <select v-model.number="accountId" aria-label="Bot account">
           <option v-for="a in accounts" :key="a.account_id" :value="a.account_id">{{ a.name }} ({{ a.kind }})</option>
         </select>
@@ -23,6 +23,17 @@
       <span v-if="cycleNote" class="small muted" data-field="bot-cycle">{{ cycleNote }}</span>
     </div>
     <p v-if="disabledReason" class="small muted">{{ disabledReason }}</p>
+    <div class="voice" aria-label="Voice about a decision">
+      <span class="small"><b>🎙 Voice</b> {{ selected ? `about decision #${selected.decision_id}` : '— select a decision below' }}</span>
+      <button v-if="!voice.active" type="button" class="btn sm" data-action="voice-start" :disabled="!selected" @click="startVoice">Start voice</button>
+      <button v-else type="button" class="btn sm danger" data-action="voice-end" @click="endVoice">End voice</button>
+      <span class="small" :class="voice.mic ? 'mic' : 'muted'" data-field="mic">{{ voice.mic ? '● microphone on' : 'microphone off' }}</span>
+      <span class="small" data-field="voice-status">{{ voice.status }}</span>
+      <audio ref="audioEl" class="audio" controls aria-label="Voice answer audio"></audio>
+      <div v-if="voice.lines.length" class="transcript small" aria-live="polite">
+        <div v-for="(l, i) in voice.lines" :key="i"><b>{{ l.role === 'user' ? 'You' : 'Voice' }}:</b> {{ l.text }}</div>
+      </div>
+    </div>
     <p v-if="error" class="small err" role="alert" data-field="bot-error">{{ error }}</p>
 
     <div class="cols">
@@ -98,16 +109,6 @@
         </ol>
         <p class="small expl" data-field="explanation">{{ selected.explanation }}</p>
 
-        <div class="voice">
-          <button v-if="!voice.active" type="button" class="btn sm" data-action="voice-start" @click="startVoice">Start voice</button>
-          <button v-else type="button" class="btn sm danger" data-action="voice-end" @click="endVoice">End voice</button>
-          <span class="small" :class="voice.mic ? 'mic' : 'muted'" data-field="mic">{{ voice.mic ? '● microphone on' : 'microphone off' }}</span>
-          <span class="small" data-field="voice-status">{{ voice.status }}</span>
-          <audio ref="audioEl" class="audio" controls aria-label="Voice answer audio"></audio>
-          <div v-if="voice.lines.length" class="transcript small" aria-live="polite">
-            <div v-for="(l, i) in voice.lines" :key="i"><b>{{ l.role === 'user' ? 'You' : 'Voice' }}:</b> {{ l.text }}</div>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -178,6 +179,7 @@ async function loadDecisions() {
   const rows = await getJSON(`/api/trade-decisions?symbol=${encodeURIComponent(props.symbol)}&account_id=${accountId.value}&limit=40`)
   decisions.value = rows
   if (selected.value) selected.value = rows.find((r) => r.decision_id === selected.value.decision_id) || selected.value
+  else if (rows.length) selected.value = rows[0] // show the latest decision (and enable voice) right away
 }
 async function selectId(id) {
   selected.value = await getJSON(`/api/trade-decisions/${id}`)
@@ -344,7 +346,9 @@ tr:focus-visible td { outline: 1px solid var(--accent); }
 .shot { margin: 6px 0 0; }
 .shot img { max-width: 100%; max-height: 220px; border: 1px solid var(--line-2); border-radius: 4px; display: block; }
 .expl { color: var(--ink-2); line-height: 1.45; margin: 8px 0; }
-.voice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.voice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 8px; padding: 8px 10px;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); }
+.acct select { font-size: 13px; padding: 4px 8px; border-color: var(--accent); }
 .mic { color: #ff7b7b; font-weight: 600; }
 .audio { height: 28px; max-width: 220px; }
 .transcript { flex-basis: 100%; max-height: 140px; overflow: auto; background: var(--surface-2); border-radius: 4px; padding: 6px 8px; line-height: 1.45; }

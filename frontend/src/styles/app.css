@@ -21,13 +21,29 @@ code, pre, .num { font-family: var(--font-mono); font-variant-numeric: tabular-n
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------------------------------------------------------------- shell */
+/* Part 4.3: the page scrolls (no 100vh lock), so the chart keeps a usable height at any zoom level and every
+   panel is reachable from the sticky section bar. */
 .app {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
-  height: 100vh;
-  min-height: 640px;
+  grid-template-rows: auto;
+  min-height: 100vh;
 }
+.section-nav {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+  padding: 6px 14px; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line-2); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.section-nav .nav-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
+.section-nav .tab {
+  background: transparent; color: var(--ink-2); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px;
+  font-size: 13px; cursor: pointer;
+}
+.section-nav .tab:hover { color: var(--ink); background: var(--surface-2); }
+.section-nav .tab.active { color: var(--ink); border-color: var(--accent); background: var(--surface-2); font-weight: 600; }
+.section-nav .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.section-nav .spacer { flex: 1; }
+.section-anchor { scroll-margin-top: 52px; }
 .footer {
   display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: 5px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 11px;
@@ -139,16 +155,18 @@ select {
 .wl-item.tone-bad .wl-state { color: #ff9c9c; }
 
 /* ---------------------------------------------------------------- workspace */
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; align-items: start; }
 .workspace.has-drawer { grid-template-columns: minmax(0, 1fr) minmax(380px, 30vw); }
 .workspace.has-chat { grid-template-columns: minmax(0, 1fr) minmax(320px, 26vw); }
 .workspace.has-drawer.has-chat { grid-template-columns: minmax(0, 1fr) minmax(340px, 26vw) minmax(320px, 24vw); }
 .col-actions { display: flex; gap: 8px; margin: 8px 14px; }
 /* The chart column scrolls inside its grid row (chart, candle table, Decision API panel) so it never covers the
    replay bar below it. */
-.chart-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow-y: auto; }
-.chart-col > .chart-panel { flex: 1 0 auto; }
-.chart-panel { position: relative; flex: 1; min-height: 300px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.chart-col { display: flex; flex-direction: column; min-width: 0; }
+.chart-col > .chart-panel { flex: none; }
+.chart-panel { position: relative; height: clamp(380px, 62vh, 760px); background: var(--surface); border-bottom: 1px solid var(--line); }
+/* side columns stay in view while the page scrolls */
+.workspace > .chat, .workspace > .inspector { position: sticky; top: 46px; height: calc(100vh - 46px); }
 .legend {
   position: absolute; top: 0; left: 0; right: 0; height: 28px; z-index: 3; display: flex; gap: 14px; align-items: center;
   padding: 0 12px; font-size: 12px; color: var(--ink-2); border-bottom: 1px solid var(--line); background: var(--surface);

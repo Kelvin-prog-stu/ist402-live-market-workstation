@@ -1,4 +1,7 @@
-"""BabyBot: one chat agent with two function tools (In-class Activity 4), using Claude for the chat model.
+"""BabyBot: one chat agent with three function tools (Activity 4, grounded in workstation activity in Part 4.3).
+
+Chat model: OpenAI Responses API through agent/openai_chat.py since Part 4.3 (Claude in Activity 4). The tool
+loop below is provider-neutral: it only needs ``client.messages.create`` in the shape the adapter provides.
 
 Course mapping (OpenAI Agents SDK -> this implementation)
   Agent(instructions=..., tools=[...])   -> INSTRUCTIONS + make_tools()
@@ -28,7 +31,8 @@ MAX_TOKENS = 1200
 
 INSTRUCTIONS_TEXT = """You are BabyBot, the chart assistant inside a local practice market workstation (a class \
 project). You explain the app's decision rules and, when asked, request a Decision API assessment of the chart \
-the user has on screen. You have two tools: read_decision_rules and assess_chart.
+the user has on screen. You also explain the simulated paper account and the AI trading bot's recorded decisions. \
+You have three tools: read_decision_rules, assess_chart and read_workstation_activity.
 
 Choosing a tool
 - Questions about what LONG, SHORT or WAIT mean, or how the app decides: call read_decision_rules and answer \
@@ -48,14 +52,21 @@ write "probability: unavailable" when none was returned. Never change, round or 
 produced and why. Never present a failure as WAIT.
 - The probability is over the three choices for this chart image; it is not a probability of profit.
 
+Workstation activity (paper account and AI bot)
+- For questions about the paper account (cash, positions, fills, profit or loss) or the AI trading bot's decisions \
+(what the analyst proposed, the reviewer's verdict, the checks, whether an order was placed or skipped): call \
+read_workstation_activity and answer only from what it returns. Quote decision IDs, actions, prices and amounts \
+exactly. If something asked is not in the result, say it is not recorded.
+- All trading here is simulated; never describe it as real trading.
+
 Comparing
 - Compare only with earlier assessments of the same ticker and data mode in this conversation, listed in the \
 context and in earlier tool results. Name both chart times, both choices and both probabilities, and say what \
 changed. If there is no earlier assessment for that ticker and data mode, say so.
 
 Always
-- This app is analysis only: it places no orders. Do not give personal investment advice or suggest trading \
-real money. Keep answers short and plain."""
+- You place no orders yourself; the paper account is a simulation. Do not give personal investment advice or \
+suggest trading real money. Keep answers short and plain."""
 
 
 def rules_text() -> str:
@@ -65,8 +76,9 @@ def rules_text() -> str:
     return "\n".join(lines)
 
 
-def make_tools(assess: Callable[[], dict]) -> list:
-    """Register the two tools. ``assess`` runs one Decision API request for the chart captured with this message."""
+def make_tools(assess: Callable[[], dict], activity: Callable[[], dict] | None = None) -> list:
+    """Register the tools. ``assess`` runs one Decision API request for the chart captured with this message;
+    ``activity`` reads the paper account and recent AI decisions from SQLite (read-only)."""
 
     @beta_tool
     def read_decision_rules() -> str:
@@ -84,7 +96,17 @@ def make_tools(assess: Callable[[], dict]) -> list:
         request and saves a decision row. No trade is placed."""
         return json.dumps(assess(), sort_keys=True)
 
-    return [read_decision_rules, assess_chart]
+    tools = [read_decision_rules, assess_chart]
+    if activity is not None:
+        @beta_tool
+        def read_workstation_activity() -> str:
+            """Read the simulated paper account (cash, positions, recent fills) and the AI trading bot's most recent
+            decisions for the symbol on screen (analyst proposal, reviewer verdict, application checks, explanation,
+            and whether the bot placed an order, skipped it, or placed none for hold/wait). Read-only."""
+            return json.dumps(activity(), sort_keys=True, default=str)
+
+        tools.append(read_workstation_activity)
+    return tools
 
 
 def chart_context(snapshot: dict | None, earlier: list[dict]) -> str:

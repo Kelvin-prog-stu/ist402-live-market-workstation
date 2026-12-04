@@ -14,6 +14,11 @@
 Part 4.2 checks use more SYNTHETIC fixtures in the same disposable database: NVDA closes 13, 10, 7, 13, 19, 7, 1 (the
 course's SMA hand example), MSFT (high, low) candles (12, 9), (15, 10), (13, 11) (prompt 9B), and SPY prices supplied
 through the localhost-only synthetic test feed (LMW_TEST_FEED=1) for the prompt 9C/9D paper account.
+
+Part 4.3 checks (course prompt 14) continue NVDA with SYNTHETIC test-feed prices and use the scripted model provider
+(LMW_FAKE_MODEL=1): every model reply in this test is MOCKED. "Ask about chart" is checked at the model boundary
+(decodable PNG, symbol, candle time), then paper automation runs the course sequence with a veto, a duplicate event
+and Stop. Live Yahoo, image-model, chat and voice checks are separate observations in docs/verification.md.
 """
 
 from __future__ import annotations
@@ -232,6 +237,141 @@ def part42_checks(page, backend, db: Path, port: int, backend_args: dict, out_di
     return backend
 
 
+# ------------------------------------------------------------------------------------------------ Part 4.3
+BOT_DAY = "2026-11-09T15:"  # NVDA continues after the hand example (15:00-15:06) with SYNTHETIC test-feed prices
+
+
+def nvda(page, minute: int, price: str, sec: int):
+    from conftest import ms
+
+    t = ms(f"{BOT_DAY}{minute:02d}:{sec:02d}Z")
+    return api(page, "POST", "/api/admin/test-observation", {"symbol": "NVDA", "price": price, "source_time_ms": t})["body"]
+
+
+def script(page, replies, reset=False):
+    api(page, "POST", "/api/admin/fake-model", {"replies": replies, "reset": reset})
+
+
+def decisions(page, aid):
+    return api(page, "GET", f"/api/trade-decisions?symbol=NVDA&account_id={aid}&limit=50")["body"]
+
+
+def wait_decisions(page, aid, n, executed=True, timeout=20.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        rows = decisions(page, aid)
+        if len(rows) >= n and (not executed or rows[0].get("execution")):
+            return rows
+        time.sleep(0.25)
+    raise TimeoutError(f"expected {n} decisions for account {aid}")
+
+
+def part43_checks(page, db: Path, out_dir: Path) -> None:
+    """Course prompt 14 steps 2-3 with MOCKED model replies (scripted provider) and SYNTHETIC test-feed prices."""
+    api(page, "PUT", "/api/chart/sma", {"short": 2, "long": 3})
+    aid = api(page, "POST", "/api/paper/accounts", {"name": "Bot $1,000", "starting_cash": "1000"})["body"]["account_id"]
+    for m, p in ((7, "90"), (8, "95"), (9, "98")):
+        nvda(page, m, p, 10)
+    page.reload(wait_until="domcontentloaded")
+    page.select_option("select[aria-label='Instrument']", "NVDA")
+    page.wait_for_function("document.querySelector('.mode-badge').innerText.includes('LIVE')")
+    page.wait_for_function("(a) => [...document.querySelectorAll(\"select[aria-label='Bot account'] option\")]"
+                           ".some(o => o.value == String(a))", arg=aid)
+    page.select_option("select[aria-label='Bot account']", str(aid))
+    page.wait_for_selector("[data-action='ask-trade']:not([disabled])", timeout=15000)
+
+    # ---- Step 2: Ask about chart -> known answers; payload at the model boundary; no order
+    script(page, [{"action": "buy", "crossover": "none", "evidence": "sufficient"}, {"verdict": "accept"}], reset=True)
+    fills_before = sql(db, "SELECT COUNT(*) AS n FROM paper_fills")[0]["n"]
+    page.locator("[data-action='ask-trade']").click()
+    wait_contains(page, "[data-field='analyst']", "BUY")
+    reqs = api(page, "GET", "/api/admin/fake-model/requests")["body"]
+    d = decisions(page, aid)[0]
+    img = reqs[0]["images"][0] if reqs and reqs[0]["images"] else {}
+    snap = reqs[0]["json"][0]["snapshot"] if reqs else {}
+    check("10A: the model received a decodable chart PNG identical to the saved capture",
+          img.get("decodable") is True and img.get("sha256") == d["image_sha256"], d["image_sha256"], img)
+    check("10A: the request carries the matching symbol and candle time",
+          (snap.get("symbol"), snap.get("candle", {}).get("start_utc")) == ("NVDA", f"{BOT_DAY}09:00Z"),
+          ("NVDA", f"{BOT_DAY}09:00Z"), (snap.get("symbol"), snap.get("candle", {}).get("start_utc")))
+    shown = {k: text(page, f"[data-field='{k}']") for k in ("analyst", "verdict", "eligible", "chart-answers")}
+    check("10A/11: answers on screen match SQLite (BUY, accept, eligible, crossover none vs Python none)",
+          "BUY" in shown["analyst"] and shown["verdict"] == "accept" and shown["eligible"] == "eligible"
+          and "none vs Python none" in shown["chart-answers"], "BUY / accept / eligible", shown)
+    stored = sql(db, f"SELECT proposal, verdict, eligible FROM trade_decisions WHERE decision_id = {d['decision_id']}")[0]
+    fills_after = sql(db, "SELECT COUNT(*) AS n FROM paper_fills")[0]["n"]
+    check("10A: SQLite row = screen, and a chart question places no order",
+          stored == {"proposal": "buy", "verdict": "accept", "eligible": 1} and fills_after == fills_before,
+          {"row": "buy/accept/1", "fills": fills_before}, {"row": stored, "fills": fills_after})
+    page.screenshot(path=str(out_dir / "09-ask-about-chart.png"))
+    script(page, [{"fail": "provider_error"}])
+    page.locator("[data-action='ask-trade']").click()
+    wait_contains(page, "[data-field='analyst']", "provider_error")
+    check("10: a provider failure shows its own status and is not eligible",
+          text(page, "[data-field='eligible']") == "not eligible", "provider_error, not eligible",
+          text(page, "[data-field='analyst']")[:120])
+
+    # ---- Step 3: paper automation: $1,000, buy 4 @ 100, sell 1 @ 110, veto, close 3 @ 105, duplicate, Stop
+    page.fill("input[aria-label='Bot buy quantity']", "4")
+    page.fill("input[aria-label='Bot sell quantity']", "1")
+    page.locator("[data-action='bot-start']").click()
+    wait_contains(page, "[data-field='bot-state']", "Automation ON for NVDA")
+    n = len(decisions(page, aid))
+    ok = {"crossover": "none", "evidence": "sufficient"}
+
+    def candle(minute, close, replies):
+        nonlocal n
+        script(page, replies)
+        nvda(page, minute, close, 10)
+        n += 1
+        return wait_decisions(page, aid, n)[0]
+
+    buy = candle(10, "99", [{"action": "buy", **ok}, {"verdict": "accept"}])
+    f1 = nvda(page, 10, "100", 50)["fills"]
+    dup_obs = nvda(page, 10, "100", 50)["fills"]  # the same market event delivered twice
+    again = api(page, "POST", f"/api/trade-bots/{aid}/apply", {"decision_id": buy["decision_id"]})["body"]
+    check("12: approved buy fills 4 @ 100; a duplicate event and re-applying the decision add no fill",
+          [(f["quantity"], f["price"]) for f in f1] == [(4, "100")] and dup_obs == []
+          and again["execution_result"]["duplicate"] is True, "one fill",
+          [f1, dup_obs, again["execution_result"]["reason"]])
+    candle(11, "110", [{"action": "sell", **ok}, {"verdict": "accept"}])
+    f2 = nvda(page, 11, "110", 50)["fills"]
+    veto = candle(12, "106", [{"action": "close", **ok}, {"verdict": "reject_unsupported_signal"}])
+    f_veto = nvda(page, 12, "107", 50)["fills"]
+    check("11/12: the vetoed close is skipped and adds no fill",
+          veto["execution"]["outcome"] == "skipped" and f_veto == [], "skipped, no fill",
+          [veto["execution"]["reason"], f_veto])
+    # closes 110, 107, 104: SMA 2 drops below SMA 3 at 10:13, so the scripted chart reading is a down-cross
+    candle(13, "104", [{"action": "close", "crossover": "down", "evidence": "sufficient"}, {"verdict": "accept"}])
+    f3 = nvda(page, 13, "105", 50)["fills"]
+    check("12: sell 1 @ 110 then close 3 @ 105",
+          [(f["quantity"], f["price"]) for f in f2 + f3] == [(1, "110"), (3, "105")], [(1, "110"), (3, "105")],
+          [(f["quantity"], f["price"]) for f in f2 + f3])
+    wait_text(page, "[data-field='cash']", "$1,025.00")
+    pos = sql(db, f"SELECT shares, realized FROM paper_positions WHERE account_id = {aid} AND symbol = 'NVDA'")[0]
+    acct = sql(db, f"SELECT cash FROM paper_accounts WHERE account_id = {aid}")[0]
+    nf = sql(db, f"SELECT COUNT(*) AS n FROM paper_fills WHERE account_id = {aid}")[0]["n"]
+    view = api(page, "GET", f"/api/paper/accounts/{aid}")["body"]["positions"][0]
+    check("14: $1,025 cash, 0 shares, $25 realized, $0 unrealized on screen and in SQLite; 3 fills",
+          acct["cash"] == "1025" and pos == {"shares": 0, "realized": "25"} and view["unrealized"] == "0" and nf == 3,
+          "1025 / 0 / 25 / 0 / 3", [acct["cash"], pos, view["unrealized"], nf])
+    links = sql(db, f"SELECT COUNT(*) AS n FROM trade_executions WHERE account_id = {aid} AND fill_id IS NOT NULL")[0]["n"]
+    check("12: every fill is linked to its decision ID in SQLite", links == 3, 3, links)
+    page.locator(f"tr[data-decision='{buy['decision_id']}']").click()
+    wait_contains(page, "[data-field='execution']", "filled 4 @ 100")
+    page.screenshot(path=str(out_dir / "10-bot-trail.png"))
+    page.locator("[data-action='bot-stop']").click()
+    wait_contains(page, "[data-field='bot-state']", "Automation off")
+    orders_before = sql(db, f"SELECT COUNT(*) AS n FROM paper_orders WHERE account_id = {aid}")[0]["n"]
+    script(page, [{"action": "buy", **ok}, {"verdict": "accept"}])
+    nvda(page, 14, "120", 10)
+    time.sleep(4)
+    orders_after = sql(db, f"SELECT COUNT(*) AS n FROM paper_orders WHERE account_id = {aid}")[0]["n"]
+    check("12: after Stop a new completed candle places no order", orders_after == orders_before, orders_before,
+          orders_after)
+    page.screenshot(path=str(out_dir / "11-bot-stopped.png"))
+
+
 def run(args) -> int:
     from playwright.sync_api import sync_playwright
 
@@ -247,7 +387,7 @@ def run(args) -> int:
     rec.close()
     seed_part42(db)
     port = free_port()
-    backend_args = dict(live=False, symbols=SYMBOLS, log_path=out_dir / "backend.log", extra_env={"LMW_TEST_FEED": "1"})
+    backend_args = dict(live=False, symbols=SYMBOLS, log_path=out_dir / "backend.log", extra_env={"LMW_TEST_FEED": "1", "LMW_FAKE_MODEL": "1"})
     backend = Backend(db, port, **backend_args).start()
     try:
         with sync_playwright() as pw:
@@ -315,6 +455,7 @@ def run(args) -> int:
             page.wait_for_function("document.querySelector('.mode-badge').innerText.includes('LIVE')")
             check("return to live", True, "LIVE", text(page, ".mode-badge"))
             backend = part42_checks(page, backend, db, port, backend_args, out_dir)
+            part43_checks(page, db, out_dir)
             browser.close()
     except Exception as exc:
         check("smoke test ran to completion", False, "no exception", f"{type(exc).__name__}: {exc}")

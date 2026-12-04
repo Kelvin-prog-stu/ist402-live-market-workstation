@@ -114,7 +114,7 @@ def test_assessment_returns_the_same_row_the_chart_uses(settings):
     sent = claude.calls[0]
     assert "<chart_on_screen>" in sent["messages"][0]["content"][0]["text"]
     assert "image" not in json.dumps(sent["messages"])  # BabyBot gets chart details, never the PNG
-    assert {t["name"] for t in sent["tools"]} == {"read_decision_rules", "assess_chart"}
+    assert {t["name"] for t in sent["tools"]} == {"read_decision_rules", "assess_chart", "read_workstation_activity"}
 
 
 def test_assess_twice_in_one_message_runs_one_decision(settings):
@@ -193,7 +193,7 @@ def test_missing_key_busy_conversation_and_bad_ids(settings):
     app = create_app(settings, decision_provider=FakeProvider(), chat_client_factory=lambda: None)
     with TestClient(app) as client:
         assert send(client, "hi").status_code == 503
-        assert client.get("/api/health").json()["chat"]["provider"] == "anthropic"
+        assert client.get("/api/health").json()["chat"]["provider"].startswith("openai")
     claude = FakeClaude(text("x"))
     app, _ = app_with(settings, claude)
     with TestClient(app) as client:

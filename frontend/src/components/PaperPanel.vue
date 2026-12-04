@@ -220,7 +220,13 @@ onMounted(async () => {
   timer = setInterval(refresh, 2000)
 })
 onBeforeUnmount(() => clearInterval(timer))
-defineExpose({ refresh, loadAccounts })
+async function selectAccount(id) { // Part 4.3: follow the AI bot's account so its fills show here
+  if (id == null) return
+  if (!accounts.value.some((a) => a.account_id === id)) await loadAccounts()
+  accountId.value = id
+}
+
+defineExpose({ refresh, loadAccounts, selectAccount })
 </script>
 
 <style scoped>

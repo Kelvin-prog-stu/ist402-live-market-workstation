@@ -42,3 +42,22 @@ export async function postJSON(path, body) {
   }
   return res.json()
 }
+
+export async function putJSON(path, body) {
+  const res = await fetch(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      detail = (await res.json()).detail || detail
+    } catch {
+      /* not JSON */
+    }
+    const text = typeof detail === 'object' && detail ? detail.message || JSON.stringify(detail) : detail
+    throw new ApiError(res.status, `${res.status}: ${text}`, detail)
+  }
+  return res.json()
+}

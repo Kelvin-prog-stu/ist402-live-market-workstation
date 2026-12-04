@@ -1,0 +1,355 @@
+{
+  "url": "http://127.0.0.1:5173",
+  "symbol": "BTC-USD",
+  "account_id": 2,
+  "segments": [],
+  "duration_s": 57.1,
+  "bot_cycle": "#11 04:47: HOLD \u2192 skipped",
+  "transcript": "You: What did the agents decide for this symbol?\nVoice: For BTC-USD, the analyst proposed a hold with probability 0.91, and the reviewer accepted that.",
+  "chat_reply": "BabyBot\nThe latest bot decision was **decision ID 11** for BTC-USD\u2019s 04:47 UTC candle:\n\n- Proposal: **HOLD** (probability **0.91**)\n- Reviewer verdict: **accept**\n- Outcome: **skipped** \u2014 it was not eligible because `chart_evidence_sufficient`; the model said evidence was insufficient.\n- No order was placed.\n\nSimulated paper account:\n\n- Cash: **39937.5**\n- Position: **1 BTC-USD share**, average cost **60062.5**\n- Realized P&L: **0**\n- Most recent fill: **buy 1 BTC-USD at 60062.5**, fill ID **2**, at 2026-12-02T04:34:12Z.\n\nThis is simulated paper trading only.\nTool calls (1)",
+  "decision": {
+    "decision_id": 11,
+    "created_at_us": 1796186888231854,
+    "snapshot_id": 11,
+    "account_id": 2,
+    "symbol": "BTC-USD",
+    "timeframe": "1m",
+    "candle_start_ms": 1796186820000,
+    "purpose": "automation",
+    "status": "answered",
+    "proposal": "hold",
+    "proposal_probability": 0.91,
+    "verdict": "accept",
+    "eligible": false,
+    "explanation": "Backend facts (recorded Yahoo Finance market data (live view)): BTC-USD 1m candle 04:47 UTC closed at 60106.73. SMA 5 = 60134.17, SMA 20 = 60088.823 (short above long; crossover at this candle: none). Account: cash $39,937.50, 1 shares. Model proposal: HOLD (probability 0.91). Chart reading: crossover none, evidence insufficient. Reviewer: accept. Not eligible: chart_evidence_sufficient (model says the evidence is insufficient).",
+    "provider": "openai",
+    "analyst_model": "gpt-6-luna",
+    "reviewer_model": "gpt-6-luna",
+    "error": null,
+    "latency_ms": 1239,
+    "image_sha256": "e669262d286cc481927a847b9afc17335a6b83274a27f9c9621571241a3581f8",
+    "image_width": 946,
+    "image_height": 270,
+    "checks": [
+      {
+        "name": "snapshot_complete",
+        "ok": true,
+        "detail": "complete"
+      },
+      {
+        "name": "analyst_answer",
+        "ok": true,
+        "detail": "proposal hold"
+      },
+      {
+        "name": "reviewer_accepted",
+        "ok": true,
+        "detail": "verdict accept"
+      },
+      {
+        "name": "position_to_hold",
+        "ok": true,
+        "detail": "1 shares held (hold needs an open position)"
+      },
+      {
+        "name": "chart_readable",
+        "ok": true,
+        "detail": "model read the chart: crossover 'none'"
+      },
+      {
+        "name": "chart_evidence_sufficient",
+        "ok": false,
+        "detail": "model says the evidence is insufficient"
+      },
+      {
+        "name": "chart_matches_python",
+        "ok": true,
+        "detail": "visual claim none vs Python crossover none"
+      }
+    ],
+    "analyst": {
+      "action": {
+        "status": "answered",
+        "choice": "hold",
+        "choice_probability": 0.91,
+        "probabilities": [
+          {
+            "probability": 0.03,
+            "value": "buy"
+          },
+          {
+            "probability": 0.05,
+            "value": "sell"
+          },
+          {
+            "probability": 0.91,
+            "value": "hold"
+          },
+          {
+            "probability": 0,
+            "value": "wait"
+          },
+          {
+            "probability": 0.01,
+            "value": "close"
+          }
+        ],
+        "confidence": 0.89,
+        "error": null
+      },
+      "usage": {
+        "input_tokens": 1704,
+        "input_tokens_details": {
+          "cache_write_tokens": 1063,
+          "cached_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 1063,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 0,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 1704
+      },
+      "crossover": {
+        "status": "answered",
+        "choice": "none",
+        "choice_probability": 0.99,
+        "probabilities": [
+          {
+            "probability": 0,
+            "value": "up"
+          },
+          {
+            "probability": 0.01,
+            "value": "down"
+          },
+          {
+            "probability": 0.99,
+            "value": "none"
+          },
+          {
+            "probability": 0,
+            "value": "unreadable"
+          }
+        ],
+        "confidence": 0.99,
+        "error": null
+      },
+      "evidence": {
+        "status": "answered",
+        "choice": "insufficient",
+        "choice_probability": 0.65,
+        "probabilities": [
+          {
+            "probability": 0.35,
+            "value": "sufficient"
+          },
+          {
+            "probability": 0.65,
+            "value": "insufficient"
+          }
+        ],
+        "confidence": 0.3,
+        "error": null
+      }
+    },
+    "reviewer": {
+      "verdict": {
+        "status": "answered",
+        "choice": "accept",
+        "choice_probability": 0.77,
+        "probabilities": [
+          {
+            "probability": 0.77,
+            "value": "accept"
+          },
+          {
+            "probability": 0.02,
+            "value": "reject_insufficient_cash"
+          },
+          {
+            "probability": 0.18,
+            "value": "reject_no_position"
+          },
+          {
+            "probability": 0.01,
+            "value": "reject_unsupported_signal"
+          },
+          {
+            "probability": 0.02,
+            "value": "reject_unclear_evidence"
+          }
+        ],
+        "confidence": 0.71,
+        "error": null
+      },
+      "status": "answered",
+      "error": null,
+      "usage": {
+        "input_tokens": 1342,
+        "input_tokens_details": {
+          "cache_write_tokens": 1110,
+          "cached_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 1110,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 0,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 1342
+      }
+    },
+    "chart": {
+      "crossover": "none",
+      "evidence": "insufficient",
+      "crossover_status": "answered",
+      "evidence_status": "answered",
+      "python_crossover": "none"
+    },
+    "image_url": "/api/trade-decisions/11/image",
+    "snapshot": {
+      "label": "recorded Yahoo Finance market data (live view)",
+      "data_label": "recorded",
+      "symbol": "BTC-USD",
+      "interval": "1m",
+      "session_policy": "all",
+      "decision_time_utc": "2026-12-02T04:48:06Z",
+      "candle": {
+        "start_utc": "2026-12-02T04:47:00Z",
+        "end_utc": "2026-12-02T04:48:00Z",
+        "start_ms": 1796186820000,
+        "end_ms": 1796186880000,
+        "open": "60115.68",
+        "high": "60120.29",
+        "low": "60106.73",
+        "close": "60106.73",
+        "observations": 12
+      },
+      "completed_candles_used": 37,
+      "recent_completed_candles": [
+        {
+          "start_utc": "2026-12-02T04:42:00Z",
+          "open": "60080.16",
+          "high": "60112.13",
+          "low": "60080.16",
+          "close": "60103.89"
+        },
+        {
+          "start_utc": "2026-12-02T04:43:00Z",
+          "open": "60102.67",
+          "high": "60140.45",
+          "low": "60102.67",
+          "close": "60137.66"
+        },
+        {
+          "start_utc": "2026-12-02T04:44:00Z",
+          "open": "60149.77",
+          "high": "60184.62",
+          "low": "60149.77",
+          "close": "60167.3"
+        },
+        {
+          "start_utc": "2026-12-02T04:45:00Z",
+          "open": "60160.65",
+          "high": "60171.41",
+          "low": "60128.51",
+          "close": "60128.51"
+        },
+        {
+          "start_utc": "2026-12-02T04:46:00Z",
+          "open": "60126.56",
+          "high": "60137.35",
+          "low": "60121.07",
+          "close": "60130.65"
+        },
+        {
+          "start_utc": "2026-12-02T04:47:00Z",
+          "open": "60115.68",
+          "high": "60120.29",
+          "low": "60106.73",
+          "close": "60106.73"
+        }
+      ],
+      "indicators": {
+        "sma_short": {
+          "window": 5,
+          "value": "60134.17"
+        },
+        "sma_long": {
+          "window": 20,
+          "value": "60088.823"
+        },
+        "short_vs_long": "above",
+        "crossover_at_candle": "none",
+        "last_crossover": null,
+        "rule": "SMA of closes of completed candles; first unequal pair sets the side, ties keep it, a change of side is a crossover"
+      },
+      "account": {
+        "account_id": 2,
+        "name": "AI bot account",
+        "kind": "live",
+        "cash": "39937.5",
+        "position": {
+          "symbol": "BTC-USD",
+          "shares": 1,
+          "avg_cost": "60062.5",
+          "realized_pnl": "0"
+        },
+        "pending_orders": 0,
+        "buy_quantity": 1,
+        "sell_quantity": 1,
+        "buy_cost_at_close": "60106.73"
+      },
+      "simulation_rules": "long-only, whole shares, market orders fill at the next observed price, zero fees, no spread or slippage; buy adds the buy quantity, sell removes the sell quantity, close exits all shares, hold and wait place no order"
+    },
+    "data_label": "recorded",
+    "execution": {
+      "execution_id": 9,
+      "at_us": 1796186888235524,
+      "outcome": "skipped",
+      "reason": "decision not eligible: chart_evidence_sufficient",
+      "order_id": null,
+      "fill_id": null,
+      "account_after": {
+        "cash": "39937.5",
+        "shares": 1,
+        "avg_cost": "60062.5",
+        "realized_pnl": "0"
+      }
+    }
+  },
+  "captions": [
+    {
+      "start": 1.4060000000026776,
+      "end": 4.5,
+      "text": "Part 4.3 \u00b7 LIVE BTC-USD from Yahoo Finance. SMA 5 / SMA 20 come from Python on completed 1-minute candles. The AI bot trades a SIMULATED paper account only."
+    },
+    {
+      "start": 4.5,
+      "end": 23.9220000000023,
+      "text": "Start paper automation: each newly completed candle \u2192 frozen snapshot + chart PNG \u2192 analyst and reviewer (OpenAI Decisions API, live) \u2192 Python checks \u2192 paper order or skip."
+    },
+    {
+      "start": 23.9220000000023,
+      "end": 30.014999999999418,
+      "text": "Decision trail: snapshot facts, the chart the model saw, its proposal, the reviewer's verdict, every Python check and the action taken or skipped (#11 04:47: HOLD \u2192 skipped)."
+    },
+    {
+      "start": 30.014999999999418,
+      "end": 39.0,
+      "text": "Chat (OpenAI Responses, live) answers from the workstation's own records via a read-only tool."
+    },
+    {
+      "start": 39.0,
+      "end": 57.13999999999942,
+      "text": "Voice (GPT-Live, live WebRTC) about this decision. The question is SYNTHESIZED speech played as the microphone; the spoken answer appears as its live transcript."
+    }
+  ],
+  "note": "Real time, no edits. LIVE: Yahoo prices, OpenAI Decisions API (analyst + reviewer with the chart PNG), OpenAI Responses chat, GPT-Live voice. SIMULATED: the paper account. SYNTHESIZED: the voice question audio (TTS file used as the microphone). The video has no sound track; the spoken answer is shown as the live transcript."
+}

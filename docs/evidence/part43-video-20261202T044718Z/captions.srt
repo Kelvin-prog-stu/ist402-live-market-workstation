@@ -1,0 +1,19 @@
+1
+00:00:01,406 --> 00:00:04,500
+Part 4.3 · LIVE BTC-USD from Yahoo Finance. SMA 5 / SMA 20 come from Python on completed 1-minute candles. The AI bot trades a SIMULATED paper account only.
+
+2
+00:00:04,500 --> 00:00:23,922
+Start paper automation: each newly completed candle → frozen snapshot + chart PNG → analyst and reviewer (OpenAI Decisions API, live) → Python checks → paper order or skip.
+
+3
+00:00:23,922 --> 00:00:30,015
+Decision trail: snapshot facts, the chart the model saw, its proposal, the reviewer's verdict, every Python check and the action taken or skipped (#11 04:47: HOLD → skipped).
+
+4
+00:00:30,015 --> 00:00:39,000
+Chat (OpenAI Responses, live) answers from the workstation's own records via a read-only tool.
+
+5
+00:00:39,000 --> 00:00:57,140
+Voice (GPT-Live, live WebRTC) about this decision. The question is SYNTHESIZED speech played as the microphone; the spoken answer appears as its live transcript.

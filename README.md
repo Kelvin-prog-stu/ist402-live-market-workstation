@@ -38,7 +38,7 @@ Node.js 24.19.0, npm 11.17.0, Git 2.55, Microsoft Edge 157, ffmpeg 9.0.2 (option
 ```
 live_market_workstation/
 ├─ README.md · AGENTS.md · CLAUDE.md · .env.example · .gitignore
-├─ report.md          Canvas report for Part 4.2 (Part 4.1's is docs/report-part-4-1.md)
+├─ report.md          Canvas report for Part 4.3 (earlier parts: docs/report-part-4-1.md, docs/report-part-4-2.md)
 ├─ AI-USE.md          tool and model disclosure
 ├─ backend/
 │  ├─ app/            FastAPI app (provider, storage, aggregation, live, replay, api, cli)
@@ -228,10 +228,49 @@ and states what the result establishes and what stays uncertain.
 **Video.** `PY scripts\part42_video.py` records a 30-60 s real-time demo (Playwright + its ffmpeg) into
 `docs/evidence/part42-video-<stamp>/` with captions in the page and in `captions.srt`.
 
+## Part 4.3 — AI-assisted trading bot, vision, chat and voice
+
+**AI trading bot panel** (below the paper account; 1-minute candles).
+
+- *Ask about chart* freezes a **snapshot** of the newest completed candle (`POST /api/trade-snapshots`: candle,
+  SMA pair and crossover from Python, recent candles, cash, position, configured order sizes; saved before any
+  model call), captures the chart **through that candle** as a PNG (SMA lines on, later candles out of the image, a
+  "cutoff" marker), and sends both to `POST /api/trade-decisions` (the course's "POST /api/decisions"; that path
+  already belongs to Activity 3).
+- Python makes **two OpenAI Decisions API calls** (`gpt-6-luna`, one per role, each with the timeout): the
+  **analyst** answers `action` (buy / sell / hold / wait / close) and, with an image, `crossover` (up / down / none /
+  unreadable) and `evidence`; the **reviewer** receives the same snapshot and image plus the analyst's actual
+  answers and backend facts and answers `verdict` (accept or a reason to reject).
+- **Python checks** then decide eligibility (see `backend/app/trading/checks.py`): snapshot complete, valid answer,
+  reviewer accept, short SMA above long for a buy and cash for the configured size, shares for sell / close / hold,
+  flat for wait, and with an image a readable chart whose crossover claim equals Python's. A short factual
+  explanation separates the backend's facts from the model's proposal. The button never places an order.
+- **Start paper automation** runs the same flow once per newly completed candle with a fresh capture; the bot
+  (`trading/bot.py`) acts only on eligible, approved decisions and rechecks immediately before the order (automation
+  still on, test data only for test accounts, decision age, duplicates per decision and per candle, cash, shares).
+  Buy and sell use the configured sizes, close exits all shares, hold and wait record no order. Orders fill at the
+  next observed price like every paper order. **Stop** disables new executions, including replies still in flight.
+- **How the SMA crossover and the AI work together:** the crossover regime gates entries (no new buy unless the
+  short SMA is above the long SMA), the model proposes whether to act on this candle and when to exit, the
+  reviewer and Python can only block. The decision trail shows snapshot -> analyst -> reviewer -> checks -> order /
+  skip -> fill and the account state after it.
+
+**Chat (BabyBot)** now runs on the OpenAI Responses API (`gpt-5.6-terra`, same key) and has a third, read-only tool,
+`read_workstation_activity`: paper account, recent fills and the bot's recent decisions from SQLite. **Vision**: the
+chart PNG goes to `gpt-6-luna` with the snapshot, and its crossover reading is compared with Python's. **Voice**:
+select a decision and press *Start voice*: the browser opens a WebRTC connection (microphone + `oai-events` data
+channel), FastAPI exchanges the offer at `POST /v1/live/sessions` (`gpt-live-1.1`) with the decision record from
+SQLite as read-only context, and the answer is spoken back; *End voice* sends `session.close` and releases the
+microphone (also on denial or failure).
+
+**Test switches** (disposable databases only): `LMW_TEST_FEED=1` (synthetic prices) and `LMW_FAKE_MODEL=1` (scripted,
+MOCKED model replies, `POST /api/admin/fake-model`). The SmokeTest and CI use them; live-provider checks are recorded
+separately in `docs/verification.md` §16.
+
 ## Tests and verification
 
 ```powershell
-cd backend;  PY -m pytest            # 131 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
+cd backend;  PY -m pytest            # 140 tests: candles, volume, rollups/calendar, recorder, Yahoo decoding,
                                       # feed status, hub snapshots, collector failures, replay parity, API/WS, restart,
                                       # Decision API (answer labels, failures, PNG round trip, schema upgrade),
                                       # BabyBot (tool routing, CTX/history, New chat, failures; scripted model),

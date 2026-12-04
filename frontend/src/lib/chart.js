@@ -231,8 +231,11 @@ export class ChartAdapter {
         m.push({ time: c.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'circle', text: `gap ${gapText(gap)}` })
       }
     }
+    if (this.cutoffMark != null) {
+      m.push({ time: this.cutoffMark, position: 'aboveBar', color: '#f2f4f7', shape: 'arrowDown', text: 'cutoff' })
+    }
     const last = this.data[this.data.length - 1]
-    if (last && !last.meta.complete) {
+    if (last && !last.meta.complete && this.cutoffMark == null) {
       m.push({ time: last.meta.time, position: 'aboveBar', color: this.p.ink3, shape: 'square', text: 'forming' })
     }
     if (!this.hideOverlays) {
@@ -320,6 +323,36 @@ export class ChartAdapter {
     } finally {
       this.hideOverlays = false
       for (const l of lines) l.applyOptions({ visible: true })
+      this._markers()
+    }
+  }
+
+  // Part 4.3 (course prompt 10A): PNG of the chart THROUGH a cutoff candle. The view is scrolled so the cutoff
+  // candle is the last bar shown (later and forming candles are outside the image), the SMA lines stay visible,
+  // and the cutoff candle gets a "cutoff" marker. Decision and selection markers are hidden. Restored afterwards.
+  async captureAt(cutoffStartMs, bars = 45) {
+    const i = this.data.findIndex((c) => c.meta.start_ms === cutoffStartMs)
+    if (i < 0) return null
+    const ts = this.chart.timeScale()
+    const saved = ts.getVisibleLogicalRange()
+    this.hideOverlays = true
+    this.cutoffMark = this.data[i].meta.time
+    this._markers()
+    this.chart.clearCrosshairPosition()
+    // The last-price label and line show the newest price, which may be after the cutoff: hide them too.
+    const priceOpts = { lastValueVisible: false, priceLineVisible: false }
+    this.candles.applyOptions(priceOpts)
+    try {
+      ts.setVisibleLogicalRange({ from: i - bars + 1, to: i + 0.45 })
+      // two frames to redraw; a timer fallback because a hidden tab pauses requestAnimationFrame (automation)
+      await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); setTimeout(resolve, 400) })
+      const canvas = this.chart.takeScreenshot()
+      return { dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
+    } finally {
+      this.hideOverlays = false
+      this.cutoffMark = null
+      this.candles.applyOptions({ lastValueVisible: true, priceLineVisible: true })
+      if (saved) ts.setVisibleLogicalRange(saved)
       this._markers()
     }
   }

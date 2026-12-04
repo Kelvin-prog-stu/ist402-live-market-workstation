@@ -23,7 +23,7 @@ from ..decisions.service import iso_ms
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger("lmw")
-KEY_ENV = "ANTHROPIC_API_KEY"
+KEY_ENV = "OPENAI_API_KEY"  # Part 4.3: chat runs on OpenAI Responses (was ANTHROPIC_API_KEY)
 CONVERSATION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
@@ -35,6 +35,8 @@ class ChatRequest(BaseModel):
     conversation_id: str = Field(..., min_length=8, max_length=64)
     message: str = Field(..., min_length=1, max_length=4000)
     snapshot: DecisionRequest | None = None
+    account_id: int | None = None  # paper account on the dashboard (grounding for read_workstation_activity)
+    symbol: str | None = None
 
 
 def snapshot_details(req: DecisionRequest) -> dict:
@@ -110,11 +112,23 @@ async def chat(request: Request, req: ChatRequest):
         assessments.append(summary)
         return summary
 
-    user_text = chart_context(details, assessments) + "\n\n" + req.message
+    def activity() -> dict:
+        """Read-only workstation facts (paper account, recent AI decisions) for read_workstation_activity."""
+        from ..storage.db import connect
+        from ..trading.service import activity_summary
+
+        conn = connect(st.settings.db_path, readonly=True)
+        try:
+            sym = (req.symbol or (req.snapshot.symbol if req.snapshot else None) or "").upper() or None
+            return activity_summary(conn, req.account_id, sym)
+        finally:
+            conn.close()
+
+    user_text = chart_context(details, assessments) +"\n\n" + req.message
     try:
         result = await run_in_threadpool(
             run_turn, client, model=st.settings.agent_model, history=conv.messages, user_text=user_text,
-            tools=make_tools(assess), timeout_s=st.settings.agent_timeout_s)
+            tools=make_tools(assess, activity), timeout_s=st.settings.agent_timeout_s)
     except Exception as exc:  # model provider failure: the exchange is not saved
         st.conversations.release(conv)
         reason = redact(f"{type(exc).__name__}: {exc}")[:400]

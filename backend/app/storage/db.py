@@ -59,7 +59,8 @@ def init_db(path: Path | str) -> dict:
                          (str(now_us()),))
             conn.execute("COMMIT")
         elif existing < SCHEMA_VERSION:
-            # Each version since v1 only adds tables (v2 decisions, v3 watchlist_captures, v4 Part 4.2 tables),
+            # Each version since v1 only adds tables (v2 decisions, v3 watchlist_captures, v4 Part 4.2 tables,
+            # v5 Part 4.3 trade_* tables),
             # which the script above has just created.
             # Existing tables and rows are untouched.
             conn.execute("BEGIN IMMEDIATE")

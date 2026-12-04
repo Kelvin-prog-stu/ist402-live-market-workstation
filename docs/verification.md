@@ -422,3 +422,85 @@ recomputes from the candles as known at that moment).
 | SmokeTest | `PY scripts\smoke_test.py` | 27/27 | `20261120T005913Z`: 25/27 — two script errors (expected a round trip the 7-candle fixture cannot complete; a click intercepted). `20261120T010055Z`: failed waiting for SMA 3 — a real race: an older indicator response (from before *Apply*) could overwrite a newer one; fixed with a request sequence number in `App.vue`. Then `010141Z`, `010251Z`, `010338Z`, `010427Z`, `011349Z`: **27 passed** ✔ |
 | GitHub Actions | push | backend, frontend, SmokeTest (Chromium) | **passed** on `83273c2` (run [44672337534](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/actions/runs/44672337534), 2026-11-20 04:08 UTC): backend 49 s, frontend 11 s, smoke 1 m 2 s ✔ |
 | Video | `PY scripts\part42_video.py` | 30–60 s | `part42-video-20261120T011438Z/part42-demo.webm`, **48.8 s**, 1280×720 VP9; captions drawn in the page and in `captions.srt` ✔ |
+
+## 16. Part 4.3 — AI-assisted trading bot, vision, chat and voice (2026-12-01/02, laptop)
+
+Code: `backend/app/trading/` (snapshot, questions, service, checks, bot, voice, fake), `backend/app/api/trading.py`,
+`backend/app/agent/openai_chat.py`, BabyBot's third tool; Vue `TradingBotPanel`, `lib/voice.js`, `ChartAdapter.captureAt (lib/chart.js)`.
+Schema v5 adds `trade_snapshots`, `trade_decisions`, `trade_bots`, `trade_executions` (the local database was upgraded
+in place on 2026-12-02 04:11 UTC; a copy of the v4 file was kept outside the project first). No new dependency: the
+installed `openai==3.53.0` already has `client.decisions`, `client.responses` and `client.live`. The chat agent and
+watchlist agents moved from Claude to OpenAI Responses (`gpt-5.6-terra`) at the student's choice (the Anthropic
+account had no credit: `400 credit balance is too low`, 2026-12-02 04:03 UTC). `anthropic` stays installed only for
+the `@beta_tool` decorator that describes the tools.
+
+**Labels used below.** MOCKED = scripted provider (`ScriptedDecisions`, `FakeLive` or a local chat double); LIVE =
+real OpenAI request. SYNTHETIC = test-feed prices; RECORDED = real Yahoo Finance data captured by this workstation.
+
+### Mocked checks (pytest, `backend/tests/test_trading.py`, SYNTHETIC prices)
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| Snapshot (prompt 10) at the course 9A candle | close 19, SMA 2 = 16, SMA 3 = 13, crossover up, cash 1000, 0 shares, buy 4 x 19 = 76; earlier candle incomplete ("SMA 3 needs 3") | ✔ |
+| Three review cases (prompt 11) | agreed buy eligible; reviewer rejection not eligible; buy of 100 x 19 = 1900 with cash 1000 accepted by both roles but refused by Python (`cash_covers_buy`); reviewer received the analyst's actual choice and backend facts; no order | ✔ |
+| Invalid answers / unavailable service | malformed (no answers) and unsupported choice -> `invalid_answer`; refusal -> `refusal`; `timeout`; `provider_error`; reviewer timeout -> `review_timeout`; reviewer missing answer -> `review_invalid_answer`; incomplete snapshot -> `missing_input` with no model call; a valid WAIT is a decision; none eligible; no orders | ✔ |
+| Chart question (prompt 10A) | the provider double received a decodable PNG whose sha256 equals the saved capture (analyst and reviewer); crossover mismatch, "unreadable", "insufficient" and a missing crossover answer are ineligible; corrupt image -> 422 "Recapture" with an `invalid_image` row; no order | ✔ |
+| Automation (prompts 12, 14) | $1,000, buy 4 @ 100 -> $600; same candle again -> "already handled"; re-applying the decision -> duplicate; sell 1 @ 110 -> $710; vetoed close skipped; close 3 @ 105 -> $1,025, 0 shares, realized 25, unrealized 0, 3 fills, P&L row names the AI decision; wait -> no order; after Stop an eligible buy is skipped "automation is stopped"; after a backend restart the first decision is still a duplicate | ✔ |
+| Rechecks | automation without an image -> failed analysis, skipped; a 600 s old decision -> skipped "decision is 600 s old" | ✔ |
+| Voice (prompt 13, `FakeLive`) | session created with the stored record as developer input and instructions to name missing evidence; unknown decision 404; empty SDP 422; provider failure 502 with the reason; not configured 503; no orders | ✔ |
+| Chat grounding | the Responses adapter maps messages, tools and function calls both ways; the chat agent's `read_workstation_activity` returns the account (cash 1000) and the latest decision (buy, no bot outcome) | ✔ |
+
+### Suites and SmokeTest (MOCKED model, SYNTHETIC prices, real Edge, SQLite read by a separate process)
+
+| Check | Command | Expected | Observed |
+| --- | --- | --- | --- |
+| Backend suite | `cd backend; PY -m pytest` | all pass | **140 passed** (131 + 9 new) ✔ |
+| Frontend | `npm test`; `npm run build` | pass | 24 passed; built ✔ |
+| SmokeTest (prompt 14) | `PY scripts\smoke_test.py` | 38/38 (27 earlier + 11 Part 4.3) | `20261202T040701Z`: 34/36 — **my test expectation was wrong**: the fill at 107 made the 10:13 candle a down-cross, the script's scripted chart reading said "none", so the app correctly blocked the close (`chart_matches_python`) and the script then timed out. Script fixed (scripted reading "down"). That run's evidence folder was deleted by mistake (by me, while tidying); this description comes from its console output. `20261202T040910Z` and `20261202T041811Z`: **38 passed** ✔ (two consecutive runs, each with a fresh disposable test account); `20261202T045048Z` after the capture fixes found live: **38 passed** ✔ |
+| Clean copy | tracked + new files copied to an empty folder (no `.env`, no evidence); `pytest`, `npm ci`, `npm test`, `npm run build` | pass | all passed; `.env` not present in the copy ✔ (a clone of the pushed commit is checked after the push, below) |
+
+The Part 4.3 SmokeTest steps: *Ask about chart* on NVDA -> at the model boundary the PNG is decodable and identical
+to the saved capture, the snapshot is NVDA 2026-11-09 15:09 UTC; BUY / accept / eligible / "crossover none vs Python
+none" on screen = SQLite; fill count unchanged; a provider failure shows `provider_error`, not eligible. Then *Start
+paper automation* (buy 4, sell 1, $1,000): buy 4 @ 100, a duplicate market event and re-applying the decision add no
+fill, sell 1 @ 110, a vetoed close is skipped with no fill, close 3 @ 105 -> $1,025 on screen and in SQLite, $25
+realized, $0 unrealized, 3 fills each linked to its decision ID; *Stop* -> a new completed candle places no order.
+Screenshots 09-11 in each run folder.
+
+### Live provider observations (RECORDED Yahoo data, LIVE OpenAI calls, SIMULATED paper account)
+
+All on 2026-12-02 UTC with the real workstation (`scripts/dev.py`, live Yahoo feed). BTC-USD was used because it
+trades around the clock (the US stock market was closed). Because one BTC costs about $60,000, a separate simulated
+account "AI bot account" ($100,000, kind live) was created for the bot; the student's original paper account was not
+used.
+
+| Time (UTC) | What | Observed |
+| --- | --- | --- |
+| 04:04 | Chat, `POST /api/chat` "What is in my paper account right now…" (LIVE `gpt-5.6-terra`) | called `read_workstation_activity`; replied cash 9298.36, 2 AAPL at average 350.82, fill 2 @ 350.82 on 2026-11-20 00:55:53 UTC, "No AI bot decisions are recorded" — **matches SQLite** ✔ (2,043 input / 122 output tokens) |
+| 04:12 | Decision #1, *Ask about chart* BTC-USD 04:11 | `missing_input`: "SMA 20 needs 20 completed candles (have 1)" (the live view keeps 7 days; BTC recording had just restarted). **No model call**, not eligible ✔ |
+| 04:13 | Voice with the browser pane (microphone blocked) | "Microphone unavailable: permission denied"; microphone indicator off; Start offered again ✔ |
+| 04:14 | Voice connection test (LIVE `gpt-live-1.1`), browser WebRTC offer with a silent generated track | `POST /api/voice/sessions` 201, session `live_u2_…`; peer connection `connected`; remote audio track received; `session.started` then `session.closed` after `session.close` ✔ |
+| 04:14 | Failed connection (LIVE): invalid SDP | HTTP 502 `{"status": "provider_error", "message": "Voice session failed: HTTP 400: Failed to parse offer…"}` ✔ |
+| 04:32 | Decision #2, *Ask about chart* BTC-USD 04:31, PNG 957x585 (LIVE `gpt-6-luna` x2, 1.6 s) | analyst **BUY** (0.53), crossover **none** (Python none), evidence **insufficient**; reviewer **accept**; Python: not eligible (`chart_evidence_sufficient`); no order. Inspecting the PNG showed the model was right that the long SMA line was barely drawn (only ~20 candles) — and showed a leak: the live last-price label (a price **after** the cutoff) was in the image. **Fixed**: the capture now hides the last-price label and line |
+| 04:33–04:41 | Paper automation, BTC-USD, buy 1 / sell 1 (LIVE, 0.7–1.1 s per decision) | #3 04:33 **BUY** 0.84, accept, eligible -> order -> **filled 1 @ 60,062.50** (observation #113704; cash 100,000 -> 39,937.50) ✔; #4 04:34 HOLD accept -> no order ✔; #5 04:35 and #6 04:36 BUY -> reviewer **reject_insufficient_cash**, Python `cash_covers_buy` failed (39,937.50 < 1 x ~60,100) -> skipped ✔; #7 04:40 HOLD -> no order; #8 04:41 HOLD, evidence insufficient -> skipped |
+| 04:37–04:39 | Automation stall (**bug found**) | no decisions for three candles: the page was not visible and the browser paused `requestAnimationFrame`, so the chart capture never finished. **Fixed** with a timer fallback in `captureAt`; afterwards #7-#11 ran on time |
+| 04:42–04:48 | Video runs (below) | #9 04:42 HOLD 0.72 accept, evidence insufficient -> skipped; #10 04:44 HOLD 0.68 accept, eligible -> no order; #11 04:47 HOLD 0.91 accept, evidence insufficient -> skipped. Chat (LIVE) in each run quoted the latest decision, its outcome and the account (cash 39,937.50, 1 BTC-USD at 60,062.50) ✔ |
+| 04:48 | Voice (LIVE `gpt-live-1.1`) in the video, question = **SYNTHESIZED** speech (`docs/evidence/voice/questions.wav`, OpenAI TTS) used as Edge's microphone | heard (transcript): "What did the agents decide for this symbol?" -> "For BTC-USD, the analyst proposed a hold with probability 0.91, and the reviewer accepted that." — matches decision #11 in SQLite ✔. An earlier test run (decision #1) answered "Nothing was executed — no order, no fill. The decision wasn't eligible because snapshot_complete, analyst_answer, and reviewer_accepted all failed." ✔ |
+
+Account after the live runs: "AI bot account" cash 39,937.50, 1 BTC-USD at 60,062.50 (open, simulated), 1 fill;
+automation stopped. The student's live-microphone check (prompt 13 with a person speaking) is recorded below when done.
+
+**Student live-microphone check (prompt 13):** pending — to be done by the student on localhost with a real microphone
+and speaker.
+
+### Video
+
+`PY scripts\part43_video.py` -> `part43-video-20261202T044718Z/part43-demo.webm`, **57 s**, 1280x720, real time, no
+edits, captions in the page and in `captions.srt`. LIVE: Yahoo prices, analyst + reviewer with the chart PNG, chat,
+GPT-Live voice. SIMULATED: the paper account. SYNTHESIZED: the voice question audio. The recording has no sound
+track; the spoken answer is shown as the live transcript. An earlier recording ran 77 s (Playwright counts the page
+set-up before the first caption) and was deleted; the script now opens the recorded page only when the demo starts.
+
+### GitHub Actions and clean clone
+
+**Pending** until the student approves the commit and push.

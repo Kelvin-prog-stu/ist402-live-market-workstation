@@ -105,8 +105,12 @@ def order_row(conn, order_id: int) -> dict:
 
 def submit_order(conn: sqlite3.Connection, account_id: int, *, symbol: str, side: str, quantity, close_all: bool,
                  request_id: str, now_us: int, cursor: int, source: str = "manual",
-                 note: str | None = None) -> tuple[dict, bool]:
-    """Record an order (pending or rejected). Returns (order, created); created is False for a retried request."""
+                 note: str | None = None, on_created=None) -> tuple[dict, bool]:
+    """Record an order (pending or rejected). Returns (order, created); created is False for a retried request.
+
+    ``on_created(conn, order_id, status)`` runs inside the same transaction right after a new order row is written
+    (Part 4.3: the AI bot records its execution row and decision ID atomically with the order).
+    """
     symbol = symbol.upper()
     if side not in ("buy", "sell"):
         raise OrderError("side must be buy or sell")
@@ -152,6 +156,8 @@ def submit_order(conn: sqlite3.Connection, account_id: int, *, symbol: str, side
                 (account_id, request_id, symbol, side, quantity, int(bool(close_all)), source, note, now_us, cursor,
                  "rejected" if reason else "pending", reason))
             new_id = cur.lastrowid
+            if on_created is not None:
+                on_created(c, new_id, "rejected" if reason else "pending")
     oid = existing if existing is not None else new_id
     return order_row(conn, oid), existing is None
 
@@ -218,6 +224,10 @@ def _fill_one(conn, order_id: int, account_id: int, obs) -> dict | None:
             (order_id, account_id, symbol, side, qty, s(price), obs.obs_id, obs.source_time_ms, obs.receipt_time_us,
              s(cash), new_shares))
         fill_id = cur.lastrowid
+        # Part 4.3: an AI bot order carries its decision ID into the fill transaction (fill + balances + P&L + link).
+        link = c.execute("SELECT decision_id FROM trade_executions WHERE order_id = ?", (order_id,)).fetchone()
+        if link is not None:
+            c.execute("UPDATE trade_executions SET fill_id = ? WHERE order_id = ?", (fill_id, order_id))
         c.execute("UPDATE paper_orders SET status = 'filled' WHERE order_id = ?", (order_id,))
         c.execute("UPDATE paper_accounts SET cash = ? WHERE account_id = ?", (s(cash), account_id))
         c.execute("INSERT INTO paper_positions (account_id, symbol, shares, avg_cost, realized) VALUES (?,?,?,?,?) "
@@ -229,7 +239,9 @@ def _fill_one(conn, order_id: int, account_id: int, obs) -> dict | None:
             "INSERT OR IGNORE INTO paper_pnl (account_id, symbol, event_key, event, description, at_us, price, "
             "price_source, price_time_ms, cash, shares, avg_cost, realized, unrealized, total) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (account_id, symbol, f"fill:{fill_id}", "fill", f"{verb} {qty} at {s(price)}", obs.receipt_time_us,
+            (account_id, symbol, f"fill:{fill_id}", "fill",
+             f"{verb} {qty} at {s(price)}" + (f" (AI decision #{link[0]})" if link is not None else ""),
+             obs.receipt_time_us,
              s(price), f"fill price, observation #{obs.obs_id}", obs.source_time_ms, s(cash), new_shares, s(avg),
              s(realized), s(unreal), s(realized + unreal)))
     return {"fill_id": fill_id, "order_id": order_id, "account_id": account_id, "symbol": symbol, "side": side,

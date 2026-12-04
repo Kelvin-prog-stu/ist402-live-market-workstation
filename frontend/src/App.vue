@@ -71,6 +71,16 @@
           <button type="button" class="btn sm" @click="backtestOpen = true">Backtest →</button>
         </div>
         <PaperPanel ref="paperPanel" :symbol="symbol" :pair="pair" />
+        <TradingBotPanel
+          :symbol="symbol"
+          :timeframe="timeframe"
+          :mode="mode"
+          :latest-completed="latestCompleted"
+          :replay="replay"
+          :capture="captureAt"
+          @account="botAccountId = $event; paperPanel?.selectAccount($event)"
+          @traded="paperPanel?.refresh()"
+        />
       </main>
 
       <CandleInspector
@@ -155,6 +165,7 @@ import BacktestView from './components/BacktestView.vue'
 import ChatPanel from './components/ChatPanel.vue'
 import IndicatorBar from './components/IndicatorBar.vue'
 import PaperPanel from './components/PaperPanel.vue'
+import TradingBotPanel from './components/TradingBotPanel.vue'
 import WatchlistAgents from './components/WatchlistAgents.vue'
 import DecisionPanel from './components/DecisionPanel.vue'
 import ChartPanel from './components/ChartPanel.vue'
@@ -535,6 +546,14 @@ async function fetchIndicators() {
   } catch { /* chart stays without indicator lines; the bar shows the settings */ }
 }
 
+// Part 4.3: newest completed candle with Python indicator values (the bot's trigger), and the chart capture
+// through a given cutoff candle (course prompt 10A).
+const botAccountId = ref(null)
+const latestCompleted = computed(() => indicatorValues.value?.sma_short?.at(-1)?.start_ms ?? null)
+async function captureAt(startMs) {
+  return chartPanel.value ? chartPanel.value.captureAt(startMs) : null
+}
+
 function onIndicatorsChanged() {
   indicatorRefresh.request(0)
 }
@@ -560,7 +579,8 @@ async function sendChat(text) {
   } catch { /* the backend tells BabyBot that no chart was captured */ }
   chat.messages.push({ id: ++chatSeq, role: 'user', text, chartLabel: chartLabel(snapshot) })
   try {
-    const r = await postJSON('/api/chat', { conversation_id: conversationId, message: text, snapshot })
+    const r = await postJSON('/api/chat', { conversation_id: conversationId, message: text, snapshot,
+      account_id: botAccountId.value, symbol: symbol.value })
     if (conversationId !== chat.id) return // New chat was pressed while waiting
     const stale = r.decision ? !applyDecision(r.decision, key) : false
     chat.messages.push({ id: ++chatSeq, role: 'assistant', text: r.reply || '(no text)', tools: r.tool_calls || [],

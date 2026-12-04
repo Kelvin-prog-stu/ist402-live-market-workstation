@@ -1,128 +1,126 @@
-# IST 402 · Assignment 4 · Part 4.2 — Indicators, Simulated Trading, and Backtesting
+# IST 402 · Assignment 4 · Part 4.3 — AI-Assisted Automated Trading and Interaction
 
 **Student:** Kelvin Asiedu · **Course:** IST 402 Section 003, Fall 2026
-**GitHub repository:** https://github.com/Kelvin-prog-stu/ist402-live-market-workstation · **Submitted version (commit):** `83273c2a7ce6936b7611a70f98225bfb868215b2`
-**Video (49 s):** https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/part42-video-20261120T011438Z/part42-demo.webm
+**GitHub repository:** {REPO} · **Submitted version (commit):** `{COMMIT}`
+**Video (57 s, demonstration and process screencast):** {VIDEO}
 
-The workstation from Part 4.1 (Yahoo Finance stream → SQLite → candles → FastAPI WebSocket → Vue dashboard) now
-derives a simple-moving-average (SMA) crossover signal, applies it in a simulated account, and backtests it on the
-recorded data using only what was known at each decision time.
+The workstation (Yahoo Finance stream → SQLite → candles → SMA crossover → simulated paper account) now asks AI models
+for checked trading decisions and can act on them automatically in the **simulated** account. It also has a chatbot
+grounded in the workstation's records, a vision model that reads the chart image, and two-way voice. **All trading is
+simulated; no real money or broker is involved.**
 
 ## 1. What was completed
 
-**Indicators.** Two SMAs of user-chosen lengths (whole numbers, short < long; saved in SQLite) are computed in
-Python from the closes of **completed** candles and drawn as two lines over the candles, with ▲/▼ markers on
-confirmed crossovers and the values at the candle under the pointer in the legend. A small indicator interface
-(completed candles + validated settings → one value or a warm-up gap per candle, with a unit) serves the SMA and a
-second type, the **rolling price range** (highest high − lowest low of N candles), which users add as named
-instances from the dashboard. Each named instance keeps its own settings in SQLite. Live, replay and backtest use
-the same calculation.
+**Decision API** (course prompts 10, 10A, 11). For a symbol, the backend freezes a **snapshot** of the newest
+completed candle before any model call: interval, candle and close, the SMA pair and their crossover (calculated in
+Python on completed candles only), recent completed candles, simulated cash, position and the configured order sizes
+(`POST /api/trade-snapshots`). `POST /api/trade-decisions` then makes **two separate OpenAI Decisions API calls**
+(`gpt-6-luna`), each with a timeout:
 
-**Simulated trading and accounting.** A long-only paper account in SQLite with cash, positions, **orders**
-(pending / filled / rejected, with the reason), **fills** (price, the market observation that supplied it,
-execution time), **realized, unrealized and total P&L**, and a **P&L history** (a row after each fill and at each
-completed 1-minute close while a position is open). Buy, Sell, Close position, Hold and Wait are on the dashboard.
-*Auto-trade the SMA crossover* applies the strategy to the live account: on an upward crossover while flat it buys
-the chosen number of shares, on a downward crossover it closes the position. The assumptions are listed on the
-page (*How the simulation works*) and in §3.
+| Role | Receives | Returns (named choice questions) |
+| --- | --- | --- |
+| Analyst | task text, the snapshot as JSON, and (when asked about the chart) the chart **PNG** rendered through exactly that candle | `action`: buy / sell / hold / wait / close; `crossover`: up / down / none / unreadable; `evidence`: sufficient / insufficient |
+| Reviewer | the same snapshot and image, the analyst's **actual** answers, and facts the backend computed (cost of the configured buy at the close, cash, shares, SMA side, crossover) | `verdict`: accept, or reject for insufficient cash / no position / unsupported signal / unclear evidence |
 
-**Backtesting.** A backtest view replays a recorded day's observations in their original order, decides each
-1-minute candle **at its end with only the arrivals received by then**, fills orders at the next recorded price
-with the same execution engine (on an in-memory copy of the paper tables), and shows the trades, fills, the
-crossover decisions, equity, drawdown, exposure and buy-and-hold over the same span, with a statement of what the
-run establishes and what it leaves uncertain (§5).
+**Checks before any simulated action** (`backend/app/trading/checks.py`, run even when the reviewer accepts): the
+snapshot is complete; the analyst's answer is one of the allowed actions; the reviewer accepted; a **buy** needs the
+short SMA above the long SMA and cash for the configured size at the close; **sell** needs at least the sell size in
+shares, **close** and **hold** need an open position, **wait** needs a flat account; with an image, the model must have
+read the chart ("unreadable" fails), judged the evidence sufficient, and its visual crossover must equal Python's.
+Timeouts, malformed or refused answers, provider errors, a missing key, an incomplete snapshot and an unusable image
+each get their own status and are never shown as hold or wait. Every request is one SQLite row with the snapshot,
+both models' outputs, the checks and a short explanation that separates **backend facts** from the **model's
+proposal**. The endpoint itself never changes the paper account.
 
-**Tests and CI.** 131 backend tests, 24 frontend tests and a 27-check browser SmokeTest (10 from Part 4.1, 17 new)
-that runs on every push in GitHub Actions together with the backend and frontend tests.
+**Automated trading bot** (prompt 12). *Start paper automation* runs the same flow once per newly completed 1-minute
+candle with a fresh chart capture. Only eligible, reviewer-approved decisions reach the existing paper engine:
+buy and sell use the configured sizes, close exits all shares, hold and wait record "no order". Immediately before
+the order the bot rechecks that automation is still on (Stop also disables replies still in flight), that test data
+only goes to a test account, the decision's age, duplicates (per decision and per account + strategy + symbol +
+interval + candle, also after a restart), cash and shares. The order, its execution record and the decision ID are
+written in one transaction; the later fill transaction links the fill to the same decision. The **decision trail** in
+Vue follows one decision ID: snapshot facts → the chart the model saw → analyst → reviewer → each check → action
+taken or skipped → fill → account state.
+
+**How the SMA crossover and the AI work together.** The crossover sets the regime: no new position unless the short
+SMA is above the long SMA. Within that, the analyst decides whether to act on this candle and when to reduce or exit;
+the reviewer and Python can only **block** an action, never create one. So the model can make the strategy more
+cautious than the plain crossover rule, but never less disciplined.
+
+**AI-assisted interaction.**
+
+| Capability | Model (live) | Context it receives | How it helps the user |
+| --- | --- | --- | --- |
+| Chatbot (BabyBot) | OpenAI Responses `gpt-5.6-terra` | chart details for the message, and three tools: decision rules, a new chart assessment, and a **read-only** view of the paper account, recent fills and the bot's recent decisions from SQLite | answers "what did the bot do and why, what is in my account" from the workstation's own records, quoting IDs and numbers |
+| Vision | OpenAI Decisions `gpt-6-luna` | the chart PNG through the cutoff candle (SMA lines on, later candles and the live price removed) plus the snapshot | reads the crossover and judges whether the picture is sufficient; its claim is compared with Python's calculation |
+| Voice | OpenAI GPT-Live `gpt-live-1.1` over WebRTC | a read-only text record of the selected decision built from SQLite (snapshot, both agents, checks, order, fill) | lets the student ask about a decision out loud and hear an answer; it says what evidence is missing when a question goes beyond the record |
+
+The chat model moved from Claude (Activity 4) to OpenAI because the Anthropic account had no credit; one OpenAI key
+now serves decisions, chat and voice. Keys live only in the git-ignored `.env`; `/api/health` reports
+"configured: yes/no".
 
 ## 2. Key design decisions
 
-1. **Only completed candles are indicator inputs.** Python receives the candles but uses only those whose interval
-   has ended by the clock in use: the wall clock live, the replay clock in replay, the candle's end in the
-   backtest. A forming candle has no SMA value ("n/a: forming" in the legend) and **cannot trigger a crossover**;
-   its crossover, if any, appears once it has ended. Values are exact decimals; comparisons use full precision and
-   rounding happens only on screen.
-2. **Crossover rule (course prompt 9A).** The first comparable unequal pair sets a side, a tie keeps the last side,
-   and only a change of side is a signal.
-3. **One execution engine** (`backend/app/paper/engine.py`) for manual orders, the live strategy and the backtest,
-   so the accounting tested against the course examples is the accounting the backtest uses.
-4. **Fill at the next observed price, never at the signal's close.** An order remembers the last observation id
-   known when it was submitted and fills at the first later eligible observation. In the backtest the decision is
-   made at the candle's end and filled at the next recorded arrival, which removes the most common look-ahead
-   error.
-5. **Safe retries and atomic updates.** Every request has a request ID (a retry returns the same order), and each
-   fill writes the fill, cash, position and its P&L row in one SQLite transaction on the single writer thread.
-6. **Point-in-time backtest.** Arrivals are applied in ingestion order; a late or corrected row cannot change a
-   decision already made, and each decision recomputes the SMAs from the candles as known at that moment. The
-   recording is read-only; nothing is written to it.
+1. **Snapshot first, model second.** The snapshot is saved before any request, and both roles and the chart image
+   use exactly it, so a decision can always be traced to the facts it was based on.
+2. **Models propose, the application decides.** Two roles with separate instructions, at most one call each, and
+   deterministic Python rules after them; a model's reply can never bypass the cash, position or signal rules.
+3. **One execution engine.** The bot uses the same simulator as manual orders and the backtest (fill at the next
+   observed price, zero fees, whole shares, long-only), so the accounting verified in Part 4.2 applies unchanged.
+4. **Exactly once.** A unique execution row per decision and per candle, plus the order's request ID, make retries,
+   duplicate events and restarts safe.
+5. **Honest image.** The chart is captured through the cutoff candle only; while testing live I found the live
+   last-price label leaking a later price into the image and removed it.
+6. **Mocked vs live kept apart.** A scripted provider (`LMW_FAKE_MODEL=1`, only with the synthetic test feed) makes the
+   SmokeTest and CI deterministic and keyless; every live call is recorded separately with the time and the model.
 
-## 3. Simulation assumptions
-
-Long-only; whole shares; market orders; **zero fees, no spread, no slippage, no partial fills, unlimited
-liquidity**. An accepted order fills completely at the next eligible observed price for its symbol after submission
-(valid, not an exact repeat); its execution time is that observation's receipt time. Cash (buy) and shares (sell)
-are checked at submission and again at the fill. Hold and Wait create no order. P&L uses the **weighted average
-purchase cost**: a sale realizes shares × (fill price − average cost); remaining shares keep the average cost;
-unrealized = open shares × (valuation price − average cost); with no usable price the valuation is shown as
-unavailable. Prices are Yahoo's sampled quotes, not every exchange trade.
-
-## 4. Verification results
+## 3. Verification results
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| SMA and crossover vs the course hand calculation (closes 13, 10, 7, 13, 19, 7, 1; windows 2/3) | 8.5/10, tie 10, **up** 16/13, tie 13, **down** 4/9 — exact | [verification §15](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/verification.md) · `test_indicators.py` |
-| SMA and crossover vs a trusted reference (pandas `rolling().mean()`, 500 closes, two window pairs) | every value within 1e-9; identical crossovers | same |
-| Batch vs incremental (streaming SMA; replay revealing one candle at a time from SQLite) | identical, including warm-up gaps; completed values never change later | same |
-| Unfinished candle | excluded while forming; its crossover appears only after it ends | same |
-| Range indicator (prompt 9B) | Range 2 = 5, Range 3 = 6 at the third candle; window 0 explained; settings survive a restart | same + browser |
-| Paper account vs the course examples (prompts 9C, 9D) | $1,000 → buy 4 @ 100 → $600; sell 1 @ 110 → $710; close @ 105 → **$1,025**; P&L rows **identical** to the course table (realized 25, unrealized −15 at $95, …); retry creates no second order; empty sell rejected; three fills after a restart | same + browser |
-| Backtest correctness | decision at candle end, fill at the next price; a different future or a late row does not change earlier decisions | `test_backtest.py` |
-| Browser SmokeTest (real Edge; screen compared with SQLite read by a separate process; includes a backend restart) | **27/27** in four consecutive runs after the race fix (and one before it); two earlier runs failed and are kept (§6) | [smoke report](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/smoke/20261120T011349Z/report.json) · [screenshots](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/smoke/20261120T011349Z) |
-| Real data: live paper order | buy 2 AAPL after hours stayed pending, then filled at the first later AAPL quote ($350.82, observation #101371) | verification §15 |
-| GitHub Actions on the submitted commit (backend tests, frontend tests and build, SmokeTest in Chromium) | **passed**: backend, frontend (tests + build) and SmokeTest jobs all green | [Actions run 44672337534](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/actions/runs/44672337534) |
+| Backend tests (MOCKED models, SYNTHETIC prices): snapshot, three review cases, invalid/refused/malformed answers, timeouts, provider errors, missing input, image checks, automation, veto, duplicates, Stop, restart, decision age, voice failures, chat grounding | **140 passed** | [verification §16]({REPO}/blob/{COMMIT}/docs/verification.md) · [`test_trading.py`]({REPO}/blob/{COMMIT}/backend/tests/test_trading.py) |
+| Browser SmokeTest (real Edge, disposable database, MOCKED models): course prompt 14 — chart PNG checked at the model boundary, buy 4 @ 100 → sell 1 @ 110 → veto → close 3 @ 105 = **$1,025 cash, 0 shares, $25 realized, $0 unrealized**, duplicate and Stop add nothing | **38/38** in three runs (the last on the final code); one earlier run failed on my own wrong test expectation (documented) | [smoke report]({REPO}/blob/{COMMIT}/docs/evidence/smoke/20261202T045048Z/report.json) · [screenshots]({REPO}/tree/{COMMIT}/docs/evidence/smoke/20261202T045048Z) |
+| LIVE chat on real records | quoted cash 9,298.36 and 2 AAPL @ 350.82 exactly as in SQLite | §16 |
+| LIVE decision with the chart image | analyst BUY (0.53), reviewer accept, model judged the evidence insufficient → **not eligible**, no order | §16 |
+| LIVE automation on BTC-USD (real Yahoo data, simulated account) | BUY approved → **filled 1 @ 60,062.50** at the next observed price; HOLDs → no order; two further BUYs **vetoed by the reviewer for insufficient cash** and refused by Python; HOLDs with insufficient chart evidence skipped | §16 |
+| LIVE voice | WebRTC session connected; answered "What did the agents decide for this symbol?" with the recorded decision; denied microphone and an invalid connection offer reported cleanly | §16 |
+| Clean copy of the project (no `.env`): `pytest`, `npm ci`, `npm test`, `npm run build` | passed | §16 |
+| GitHub Actions on the submitted commit | see the Actions run for this commit | [Actions]({REPO}/actions) |
 
-## 5. Backtest result on recorded data, and what it means
+## 4. Process account (what was built, in order, and what went wrong)
 
-AAPL on 19 Nov 2026, 19:06–00:31 UTC (3,313 recorded Yahoo updates; 43 regular-session 1-minute candles decided),
-SMA 5/20, 10 shares per trade, $10,000: one round trip — bought 10 at $349.20 after the 19:20 upward crossover and
-sold 10 at $349.96 after the 19:42 downward crossover — **+$7.60 (+0.08 %)**, maximum drawdown 0.07 %, in the market
-49 % of the time; buy and hold over the same span: **+0.23 %**.
+1. Read the course prompts 10–14 and the provider documentation (Decisions API, GPT-Live WebRTC), and confirmed the
+   installed OpenAI SDK already supports both (no new package). Checked the keys: OpenAI worked; Anthropic had no
+   credit, so the student chose OpenAI for chat.
+2. Built the snapshot, the two-role decision service, the Python checks, the bot and the voice route; added 9 backend
+   tests with a scripted provider. All 140 tests passed.
+3. Built the Vue panel (chart capture through the cutoff, decision trail, Start/Stop, voice) and checked it in a
+   disposable test backend: the course sequence reached $1,025 through the browser.
+4. Extended the SmokeTest (prompt 14). The first run failed: my script expected a "no crossover" reading where the
+   prices had produced a down-cross, and the app correctly blocked the trade. After fixing the script, two runs passed
+   38/38.
+5. Ran the live checks on the real workstation (BTC-USD trades around the clock). Two real problems were found and
+   fixed: the live price label leaked into the captured image, and automation stalled while the page was hidden.
+6. Recorded the video, updated README, AGENTS.md, the design notes, AI-USE.md and the verification record.
 
-**What it establishes:** what this exact rule would have done on these recorded prices, with decisions using only
-data that had arrived by each candle's end, filled under the stated assumptions; the accounting is the tested
-engine. **What it leaves uncertain:** one round trip on 43 candles says nothing about whether the rule has an edge;
-it underperformed buy and hold here, and another day, symbol or window could reverse the sign. Zero fees, spread
-and market impact flatter the result; Yahoo's sampled quotes are not every trade; choosing windows after seeing the
-data would overfit. A credible evaluation would need many days, costs and an out-of-sample period.
+## 5. Remaining limitations
 
-## 6. Failures found and fixed
+- **Simplified execution:** zero fees, no spread or slippage, whole shares, long-only, and fills at Yahoo's sampled quotes.
+- **One decision per candle:** automation decides once per 1-minute candle and runs while the dashboard page is open. If several candles complete during one analysis, only the newest is analysed.
+- **Cautious vision check:** at small window sizes the vision model often judges the chart "insufficient", which blocks the decision. This is safe, but it makes the bot trade rarely.
+- **Model output is a proposal:** it is nondeterministic, and the probabilities are model scores, not chances of profit. A handful of live minutes shows the integration works, not that the strategy has an edge.
+- **Voice demo:** the demo video's question was synthesized speech fed in as the microphone. The video has no sound track, so the spoken answer is shown as the live transcript.
 
-- **Out-of-order indicator responses (browser).** One SmokeTest run timed out waiting for "SMA 3": a response
-  requested before *Apply* could arrive after the newer one and redraw the old windows. Fixed with a request
-  sequence number; the four runs after the fix all passed 27/27.
-- **Backtest, end of period.** A candle that ended at the end of the period with no later arrival was never decided;
-  it is now decided at the period end (its order stays pending: no later price exists). Found by the no-look-ahead
-  test.
-- **Backtest, revisions.** Decisions first reused SMA values frozen at earlier candles, so a late revision would not
-  have reached later decisions; each decision now recomputes from the candles as known at that moment.
+## 6. Documents
 
-## 7. Remaining limitations
-
-- Simplified execution (no fees, spread, slippage, partial fills or short selling) and sampled quotes.
-- Backtests cover the days this workstation recorded (gaps while it was not running stay gaps; at most 7 days per
-  run); one-minute bars only for decisions.
-- The live strategy acts only while the backend runs and only on candles completed after it was switched on.
-- P&L history values open positions at completed regular-session closes; after-hours quotes value the position on
-  screen but do not add history rows.
-
-## 8. Documents
-
-[README](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/README.md) (setup, usage, assumptions) ·
-[AGENTS.md](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/AGENTS.md) ·
-[Design notes](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/design-pipeline.md) (§12a: indicators, paper account, backtest) ·
-[SQLite schema](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/backend/app/storage/schema.sql) ·
-[Verification record](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/verification.md) (§15) ·
-[Course prompts 9A–9D](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/prompts) ·
-[AI-USE.md](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/AI-USE.md) ·
-[Video + captions](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/evidence/part42-video-20261120T011438Z) ·
-[Part 4.1 report](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/83273c2a7ce6936b7611a70f98225bfb868215b2/docs/report-part-4-1.md)
+[README]({REPO}/blob/{COMMIT}/README.md) (Part 4.3 section) ·
+[AGENTS.md]({REPO}/blob/{COMMIT}/AGENTS.md) ·
+[Design notes §12b]({REPO}/blob/{COMMIT}/docs/design-pipeline.md) ·
+[SQLite schema v5]({REPO}/blob/{COMMIT}/backend/app/storage/schema.sql) ·
+[Questions sent to the models]({REPO}/blob/{COMMIT}/backend/app/trading/questions.py) ·
+[Application checks]({REPO}/blob/{COMMIT}/backend/app/trading/checks.py) ·
+[Verification record §16]({REPO}/blob/{COMMIT}/docs/verification.md) ·
+[Course prompts 10–14 and the master prompt]({REPO}/tree/{COMMIT}/prompts) ·
+[AI-USE.md]({REPO}/blob/{COMMIT}/AI-USE.md) ·
+[Video + captions]({REPO}/tree/{COMMIT}/docs/evidence/part43-video-20261202T044718Z) ·
+[Part 4.2 report]({REPO}/blob/{COMMIT}/docs/report-part-4-2.md) · [Part 4.1 report]({REPO}/blob/{COMMIT}/docs/report-part-4-1.md)

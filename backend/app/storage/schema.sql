@@ -247,6 +247,85 @@ CREATE TABLE IF NOT EXISTS backtest_runs (
     versions_json    TEXT    NOT NULL
 );
 
+-- Part 4.3 (schema v5): AI-assisted trading. A frozen snapshot is created before any model call; a decision row
+-- holds the analyst's proposal, the reviewer's verdict and the Python checks; an execution row records what the bot
+-- did with it (order submitted, no order for hold/wait, or skipped with the reason).
+CREATE TABLE IF NOT EXISTS trade_snapshots (
+    snapshot_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at_us    INTEGER NOT NULL,
+    account_id       INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    timeframe        TEXT    NOT NULL,
+    candle_start_ms  INTEGER,                            -- the completed candle the decision is about
+    decision_time_ms INTEGER NOT NULL,                   -- clock used: wall clock live, replay clock in replay
+    data_label       TEXT    NOT NULL,                   -- recorded | replay | test (synthetic)
+    complete         INTEGER NOT NULL,                   -- 0: ineligible for a paper order (see missing)
+    missing          TEXT,
+    snapshot_json    TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS trade_decisions (
+    decision_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at_us    INTEGER NOT NULL,
+    snapshot_id      INTEGER NOT NULL REFERENCES trade_snapshots(snapshot_id),
+    account_id       INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    timeframe        TEXT    NOT NULL,
+    candle_start_ms  INTEGER,
+    purpose          TEXT    NOT NULL,                   -- question (manual) | automation
+    status           TEXT    NOT NULL,                   -- answered | timeout | invalid_answer | refusal |
+                                                         -- provider_error | not_configured | missing_input | invalid_image
+    proposal         TEXT,                               -- analyst choice: buy | sell | hold | wait | close
+    proposal_probability REAL,
+    verdict          TEXT,                               -- reviewer choice
+    eligible         INTEGER NOT NULL,                   -- 1 only if every check passed
+    checks_json      TEXT    NOT NULL,
+    explanation      TEXT    NOT NULL,
+    analyst_json     TEXT,
+    reviewer_json    TEXT,
+    chart_json       TEXT,                               -- crossover / evidence answers vs the Python crossover
+    provider         TEXT,
+    analyst_model    TEXT,
+    reviewer_model   TEXT,
+    request_json     TEXT,                               -- what was sent (image replaced by its sha256)
+    error            TEXT,
+    latency_ms       INTEGER,
+    image_png        BLOB,
+    image_sha256     TEXT,
+    image_width      INTEGER,
+    image_height     INTEGER
+);
+CREATE INDEX IF NOT EXISTS trade_decisions_by_symbol ON trade_decisions(symbol, decision_id);
+CREATE TABLE IF NOT EXISTS trade_bots (
+    account_id       INTEGER PRIMARY KEY,
+    enabled          INTEGER NOT NULL,
+    symbol           TEXT    NOT NULL,
+    timeframe        TEXT    NOT NULL,
+    buy_quantity     INTEGER NOT NULL,
+    sell_quantity    INTEGER NOT NULL,
+    max_age_s        INTEGER NOT NULL,
+    started_at_us    INTEGER,
+    updated_at_us    INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS trade_executions (
+    execution_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    decision_id      INTEGER NOT NULL UNIQUE,
+    account_id       INTEGER NOT NULL,
+    strategy         TEXT    NOT NULL,
+    symbol           TEXT    NOT NULL,
+    timeframe        TEXT    NOT NULL,
+    candle_start_ms  INTEGER NOT NULL,
+    at_us            INTEGER NOT NULL,
+    outcome          TEXT    NOT NULL,                   -- order_submitted | no_order | skipped
+    reason           TEXT    NOT NULL,
+    order_id         INTEGER,
+    fill_id          INTEGER,                            -- set in the fill transaction
+    account_json     TEXT                                -- cash and position right after this step
+);
+-- One acted-on decision per account, strategy, symbol, interval and candle (skips are logged but do not count).
+CREATE UNIQUE INDEX IF NOT EXISTS trade_executions_once
+    ON trade_executions(account_id, strategy, symbol, timeframe, candle_start_ms) WHERE outcome != 'skipped';
+CREATE INDEX IF NOT EXISTS trade_executions_by_order ON trade_executions(order_id);
+
 -- Human-readable view used in evidence queries.
 CREATE VIEW IF NOT EXISTS observations_readable AS
 SELECT obs_id,

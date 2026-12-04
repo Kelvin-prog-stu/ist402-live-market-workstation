@@ -1,0 +1,477 @@
+{
+  "ran_at_utc": "20261202T045048Z",
+  "browser": "msedge",
+  "database": "disposable synthetic fixture (deleted with temp dir)",
+  "checks": [
+    {
+      "check": "header shows upstream state for a replay-only backend",
+      "result": "PASS",
+      "expected": "Live off",
+      "observed": "\u2013\nUpstream\nLive off"
+    },
+    {
+      "check": "CSV 09:31 ET candle close (prompt 4)",
+      "result": "PASS",
+      "expected": "101.00",
+      "observed": "101.00"
+    },
+    {
+      "check": "CSV 09:31 ET candle volume (prompt 4)",
+      "result": "PASS",
+      "expected": "850",
+      "observed": "850"
+    },
+    {
+      "check": "inspector high includes the late arrival",
+      "result": "PASS",
+      "expected": "104.50",
+      "observed": "104.50"
+    },
+    {
+      "check": "inspector volume reallocated after the late arrival",
+      "result": "PASS",
+      "expected": "15",
+      "observed": "15"
+    },
+    {
+      "check": "late observation listed and flagged",
+      "result": "PASS",
+      "expected": "row #7 tagged late",
+      "observed": "#7\tclose+high\t10:01:55.000\t10:02:40.000\t45 s\t104.50\t1,026\tlate 35 s"
+    },
+    {
+      "check": "SQLite recomputation matches the screen",
+      "result": "PASS",
+      "expected": [
+        104.5,
+        15
+      ],
+      "observed": [
+        104.5,
+        15
+      ]
+    },
+    {
+      "check": "evidence dialog shows the stored SQLite row",
+      "result": "PASS",
+      "expected": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      },
+      "observed": {
+        "obs_id": "7",
+        "arrived_late": "1",
+        "late_by_ms": "35000",
+        "classification": "original",
+        "receipt_time_us": "1794236560000000"
+      }
+    },
+    {
+      "check": "replay starts with REPLAY label and a replay clock",
+      "result": "PASS",
+      "expected": "replay clock shown",
+      "observed": "10:00:01.300 ET \u00b7 Mon, Nov 9, 2026 \u00b7 1/9 arrivals \u00b7 cursor 1"
+    },
+    {
+      "check": "return to live",
+      "result": "PASS",
+      "expected": "LIVE",
+      "observed": "LIVE"
+    },
+    {
+      "check": "9A: latest completed NVDA candle shows SMA 2 = 4 and SMA 3 = 9",
+      "result": "PASS",
+      "expected": {
+        "SMA 2": "4.000",
+        "SMA 3": "9.000"
+      },
+      "observed": {
+        "SMA 2": "4.000",
+        "SMA 3": "9.000"
+      }
+    },
+    {
+      "check": "9A: two crossovers drawn: up at 10:04 ET (16 > 13), down at 10:06 ET (4 < 9)",
+      "result": "PASS",
+      "expected": [
+        [
+          1794236640000,
+          "up",
+          "16",
+          "13"
+        ],
+        [
+          1794236760000,
+          "down",
+          "4",
+          "9"
+        ]
+      ],
+      "observed": [
+        [
+          1794236640000,
+          "up",
+          "16",
+          "13"
+        ],
+        [
+          1794236760000,
+          "down",
+          "4",
+          "9"
+        ]
+      ]
+    },
+    {
+      "check": "9A: warm-up gaps until 3 completed candles exist",
+      "result": "PASS",
+      "expected": [
+        null,
+        null,
+        "10"
+      ],
+      "observed": [
+        null,
+        null,
+        "10"
+      ]
+    },
+    {
+      "check": "9B: at the third candle Range 2 = 5 and Range 3 = 6",
+      "result": "PASS",
+      "expected": {
+        "Range 2": "5.000",
+        "Range 3": "6.000"
+      },
+      "observed": {
+        "Range 2": "5.000",
+        "Range 3": "6.000"
+      }
+    },
+    {
+      "check": "9B: window 0 is explained and the valid indicators stay",
+      "result": "PASS",
+      "expected": "error + 2 indicators",
+      "observed": "Not added: window must be at least 1 (got 0) | 2 indicators"
+    },
+    {
+      "check": "9B: both configurations return after a refresh (and are in SQLite)",
+      "result": "PASS",
+      "expected": [
+        "Range 2",
+        "Range 3"
+      ],
+      "observed": [
+        "Range 2",
+        "Range 3"
+      ]
+    },
+    {
+      "check": "9C: buy 4 at $100 -> cash $600, 4 shares",
+      "result": "PASS",
+      "expected": "4 sh",
+      "observed": "4 sh"
+    },
+    {
+      "check": "9C: sell 1 at $110 -> cash $710, 3 shares",
+      "result": "PASS",
+      "expected": "3 sh",
+      "observed": "3 sh"
+    },
+    {
+      "check": "9C: close at $105 -> cash $1,025, 0 shares",
+      "result": "PASS",
+      "expected": "no SPY position shown",
+      "observed": 0
+    },
+    {
+      "check": "9C: selling from the empty account is rejected with a reason",
+      "result": "PASS",
+      "expected": "rejected: exceeds the 0 shares",
+      "observed": "Order 4 rejected: sell of 1 exceeds the 0 shares available"
+    },
+    {
+      "check": "9C: retrying the same request returns the same order",
+      "result": "PASS",
+      "expected": "same order_id, created once",
+      "observed": [
+        5,
+        5,
+        false
+      ]
+    },
+    {
+      "check": "9C: SQLite (separate process) has exactly these three fills",
+      "result": "PASS",
+      "expected": [
+        [
+          "100",
+          "600",
+          4
+        ],
+        [
+          "110",
+          "710",
+          3
+        ],
+        [
+          "105",
+          "1025",
+          0
+        ]
+      ],
+      "observed": [
+        [
+          "100",
+          "600",
+          4
+        ],
+        [
+          "110",
+          "710",
+          3
+        ],
+        [
+          "105",
+          "1025",
+          0
+        ]
+      ]
+    },
+    {
+      "check": "9D: P&L rows after each fill (cash, shares, realized, unrealized, total)",
+      "result": "PASS",
+      "expected": [
+        [
+          "600",
+          4,
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "710",
+          3,
+          "10",
+          "30",
+          "40"
+        ],
+        [
+          "1025",
+          0,
+          "25",
+          "0",
+          "25"
+        ]
+      ],
+      "observed": [
+        [
+          "600",
+          4,
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "710",
+          3,
+          "10",
+          "30",
+          "40"
+        ],
+        [
+          "1025",
+          0,
+          "25",
+          "0",
+          "25"
+        ]
+      ]
+    },
+    {
+      "check": "9D: the P&L history table shows every SQLite row",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    },
+    {
+      "check": "9C: after a backend restart: cash $1,025 on screen and exactly three fills in SQLite",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    },
+    {
+      "check": "backtest: the page shows the saved run (round trips, ending equity)",
+      "result": "PASS",
+      "expected": {
+        "round_trips": 0,
+        "ending_equity": "9940"
+      },
+      "observed": "Ending equity $9,940.00 -0.60% Realized P&L $0.00 Unrealized (end) \u2212$60.00 10 sh @ $1.00 Round trips 0 0 win \u00b7 0 loss Max drawdown +0.60% exposure 28.57% Buy & hold -92.31% same period, price only Candles decided 7 2 crossovers \u00b7 2 warm-up"
+    },
+    {
+      "check": "backtest: buy fills at the next recorded price after the decision; the close stays pending",
+      "result": "PASS",
+      "expected": [
+        [
+          "buy",
+          "7"
+        ],
+        "1 pending"
+      ],
+      "observed": [
+        [
+          [
+            "buy",
+            "7"
+          ]
+        ],
+        1
+      ]
+    },
+    {
+      "check": "10A: the model received a decodable chart PNG identical to the saved capture",
+      "result": "PASS",
+      "expected": "77446da9ce845297fe88703290e47f0e3beaa6a9c98a3a9943ef6d25f6c1df19",
+      "observed": {
+        "decodable": true,
+        "sha256": "77446da9ce845297fe88703290e47f0e3beaa6a9c98a3a9943ef6d25f6c1df19",
+        "width": 1064,
+        "height": 270,
+        "bytes": 23406
+      }
+    },
+    {
+      "check": "10A: the request carries the matching symbol and candle time",
+      "result": "PASS",
+      "expected": [
+        "NVDA",
+        "2026-11-09T15:09:00Z"
+      ],
+      "observed": [
+        "NVDA",
+        "2026-11-09T15:09:00Z"
+      ]
+    },
+    {
+      "check": "10A/11: answers on screen match SQLite (BUY, accept, eligible, crossover none vs Python none)",
+      "result": "PASS",
+      "expected": "BUY / accept / eligible",
+      "observed": {
+        "analyst": "status answered \u00b7 proposal BUY (probability 0.80)",
+        "verdict": "accept",
+        "eligible": "eligible",
+        "chart-answers": "Chart: crossover none vs Python none \u00b7 evidence sufficient"
+      }
+    },
+    {
+      "check": "10A: SQLite row = screen, and a chart question places no order",
+      "result": "PASS",
+      "expected": {
+        "row": "buy/accept/1",
+        "fills": 3
+      },
+      "observed": {
+        "row": {
+          "proposal": "buy",
+          "verdict": "accept",
+          "eligible": 1
+        },
+        "fills": 3
+      }
+    },
+    {
+      "check": "10: a provider failure shows its own status and is not eligible",
+      "result": "PASS",
+      "expected": "provider_error, not eligible",
+      "observed": "status provider_error \u00b7 proposal none \u00b7 scripted provider failure (HTTP 503)"
+    },
+    {
+      "check": "12: approved buy fills 4 @ 100; a duplicate event and re-applying the decision add no fill",
+      "result": "PASS",
+      "expected": "one fill",
+      "observed": [
+        [
+          {
+            "fill_id": 4,
+            "order_id": 6,
+            "account_id": 3,
+            "symbol": "NVDA",
+            "side": "buy",
+            "quantity": 4,
+            "price": "100",
+            "obs_id": 30,
+            "cash_after": "600",
+            "shares_after": 4
+          }
+        ],
+        [],
+        "already handled (execution #1): buy -> buy order #6 (pending)"
+      ]
+    },
+    {
+      "check": "11/12: the vetoed close is skipped and adds no fill",
+      "result": "PASS",
+      "expected": "skipped, no fill",
+      "observed": [
+        "decision not eligible: reviewer_accepted",
+        []
+      ]
+    },
+    {
+      "check": "12: sell 1 @ 110 then close 3 @ 105",
+      "result": "PASS",
+      "expected": [
+        [
+          1,
+          "110"
+        ],
+        [
+          3,
+          "105"
+        ]
+      ],
+      "observed": [
+        [
+          1,
+          "110"
+        ],
+        [
+          3,
+          "105"
+        ]
+      ]
+    },
+    {
+      "check": "14: $1,025 cash, 0 shares, $25 realized, $0 unrealized on screen and in SQLite; 3 fills",
+      "result": "PASS",
+      "expected": "1025 / 0 / 25 / 0 / 3",
+      "observed": [
+        "1025",
+        {
+          "shares": 0,
+          "realized": "25"
+        },
+        "0",
+        3
+      ]
+    },
+    {
+      "check": "12: every fill is linked to its decision ID in SQLite",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    },
+    {
+      "check": "12: after Stop a new completed candle places no order",
+      "result": "PASS",
+      "expected": 3,
+      "observed": 3
+    }
+  ],
+  "passed": 38,
+  "failed": 0
+}

@@ -18,6 +18,7 @@ from .api.chat import chat_key_configured as _chat_configured, router as chat_ro
 from .api.routes import router
 from .api.part42 import router as part42_router
 from .api.watchlist import router as watchlist_router
+from .api.trading import router as trading_router
 from .paper.live import LiveTrader, ensure_default_account, on_observation
 from .watchlist.coordinator import SessionStore
 from .api.ws import ws_endpoint
@@ -48,13 +49,22 @@ class DashboardFiles(StaticFiles):
 
 def create_app(settings: Settings | None = None, *, stream_factory=None, normalizer=None, provider: str = "yahoo",
                client_library: str | None = None, provenance: str = "live_stream",
-               decision_provider=None, chat_client_factory=None) -> FastAPI:
+               decision_provider=None, chat_client_factory=None, voice_provider=None) -> FastAPI:
     settings = settings or load_settings()
+    # Scripted (MOCKED) model replies only in a disposable test backend: synthetic feed on, live feed off.
+    fake_model = settings.fake_model and settings.test_feed and not settings.live_enabled
     if decision_provider is None:
-        from .decisions.provider import OpenAIDecisions
-        decision_provider = OpenAIDecisions()
+        if fake_model:
+            from .trading.fake import ScriptedDecisions
+            decision_provider = ScriptedDecisions()
+        else:
+            from .decisions.provider import OpenAIDecisions
+            decision_provider = OpenAIDecisions()
     if chat_client_factory is None:
-        chat_client_factory = _anthropic_client
+        chat_client_factory = _openai_chat_client
+    if voice_provider is None:
+        from .trading.voice import OpenAILive
+        voice_provider = OpenAILive()
     instruments = {s: get_instrument(s) for s in settings.symbols}
 
     @asynccontextmanager
@@ -80,6 +90,8 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
         app.state.settings = settings
         app.state.decision_provider = decision_provider
         app.state.chat_client_factory = chat_client_factory
+        app.state.voice_provider = voice_provider
+        app.state.fake_model = fake_model
         app.state.conversations = ConversationStore()  # BabyBot history: RAM only, cleared on restart
         app.state.monitor_sessions = SessionStore()    # watchlist monitor sessions: RAM only
         app.state.trader = LiveTrader()                 # Part 4.2: valuations + SMA strategy at candle completion
@@ -123,6 +135,7 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
     app.include_router(chat_router)
     app.include_router(watchlist_router)
     app.include_router(part42_router)
+    app.include_router(trading_router)
     app.add_api_websocket_route("/ws", ws_endpoint)
     dist = PROJECT_DIR / "frontend" / "dist"
     if dist.is_dir():
@@ -130,13 +143,14 @@ def create_app(settings: Settings | None = None, *, stream_factory=None, normali
     return app
 
 
-def _anthropic_client():
-    """A Claude client when ANTHROPIC_API_KEY is set; None otherwise (the chat route then says so)."""
+def _openai_chat_client():
+    """The chat-agent client (OpenAI Responses behind the tool-loop interface) when OPENAI_API_KEY is set; None
+    otherwise (the chat route then says so)."""
     if not _chat_configured():
         return None
-    import anthropic  # imported lazily: the rest of the app runs without the package
+    from .agent.openai_chat import OpenAIChatClient
 
-    return anthropic.Anthropic(max_retries=1)
+    return OpenAIChatClient()
 
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

@@ -40,10 +40,14 @@ backend/app/replay/       ReplaySession (controlled clock over recorded arrivals
 backend/app/api/          FastAPI REST routes and the /ws WebSocket protocol (thin)
 backend/app/decisions/    Decision API (Activity 3): question.py (what is asked), provider.py (OpenAI), service.py,
                           flow.py (one capture -> one saved decision; used by the button and BabyBot)
-backend/app/agent/        BabyBot (Activity 4): babybot.py (instructions, 2 tools, tool loop), store.py (RAM history)
+backend/app/agent/        BabyBot (Activity 4, Part 4.3): babybot.py (instructions, 3 tools, tool loop), store.py
+                          (RAM history), openai_chat.py (OpenAI Responses behind the tool-loop interface)
 backend/app/indicators/   Part 4.2: core.py (indicator interface, SMA, range, crossover), service.py (values)
 backend/app/paper/        Part 4.2: engine.py (orders, fills, P&L), live.py (fills, valuations, strategy),
                           backtest.py (point-in-time SMA crossover backtest)
+backend/app/trading/      Part 4.3: snapshot.py (frozen decision snapshot), questions.py (analyst/reviewer
+                          questions), service.py (two model calls + checks), checks.py (Python rules, explanation),
+                          bot.py (automation, execution rechecks), voice.py (GPT-Live), fake.py (scripted provider)
 backend/app/watchlist/    Activity 5: evidence.py (frozen captures), agents.py (Scanner/Decision prompts + tools),
                           coordinator.py (cycle, validation, monitor sessions, limits, activity log)
 backend/app/calendars.py  NYSE regular session, holidays/early closes (official 2026-2028 list), DST
@@ -53,14 +57,14 @@ scripts/                  dev.py, smoke_test.py, capture_evidence.py, make_video
 .github/workflows/        tests.yml (pytest, vitest, build, SmokeTest on every push)
 docs/                     design-pipeline.md, verification.md, evidence-log.md, evidence/
 report.md, AI-USE.md      Canvas report for the current part (the only file uploaded) and the disclosure;
-                          docs/report-part-4-1.md is the submitted Part 4.1 report
+                          docs/report-part-4-1.md and docs/report-part-4-2.md are the submitted earlier reports
 ```
 
 ## Validation commands (run from the project root unless noted)
 
 | Check | Command |
 | --- | --- |
-| Backend tests (131) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
+| Backend tests (140) | `cd backend && <venv>\Scripts\python.exe -m pytest` |
 | Frontend tests | `cd frontend && npm test` |
 | Frontend build | `cd frontend && npm run build` |
 | SmokeTest | `<venv>\Scripts\python.exe scripts\smoke_test.py` |
@@ -128,11 +132,13 @@ Decision API (In-class Activity 3)
 - `OPENAI_API_KEY` lives only in `.env`; health and stored errors report "configured: yes/no" and redact key text.
 - Change the question only in `app/decisions/question.py`, keeping instructions and choice descriptions consistent.
 
-BabyBot chat agent (In-class Activity 4)
-- Two tools only: `read_decision_rules` (reads question.py) and `assess_chart` (calls `decisions.flow.assess_capture`
-  for the capture sent with that message). No duplicate decision logic; no trading actions.
+BabyBot chat agent (In-class Activity 4; grounded and moved to OpenAI Responses in Part 4.3)
+- Three tools only: `read_decision_rules` (reads question.py), `assess_chart` (calls `decisions.flow.assess_capture`
+  for the capture sent with that message) and `read_workstation_activity` (read-only paper account and recent AI
+  decisions from SQLite). No duplicate decision logic; no trading actions.
 - A rule question must not run an assessment; `assess_chart` runs at most one Decision API request per message.
-- BabyBot gets chart details and tool results, never the PNG. `ANTHROPIC_API_KEY` stays in `.env`.
+- BabyBot gets chart details and tool results, never the PNG. `OPENAI_API_KEY` stays in `.env` (the chat agent
+  and watchlist agents use `agent/openai_chat.py`; `ANTHROPIC_API_KEY` is no longer used).
 - History lives in backend RAM per conversation ID (cleared on restart); a failed turn leaves it unchanged.
 - The dashboard applies a chat assessment to the chart only if the chart context is unchanged.
 
@@ -146,6 +152,24 @@ Part 4.2: indicators, paper account, backtest
 - Backtests read the recording read-only and write only to an in-memory copy of the paper tables; a decision
   uses only arrivals received before the candle's end.
 - The synthetic test feed (LMW_TEST_FEED=1) is for disposable test databases with the live feed off only.
+
+Part 4.3: AI-assisted paper trading, vision, chat, voice
+- A trade snapshot is frozen and saved BEFORE any model call; analyst and reviewer get the same snapshot (and the
+  same PNG). Completed candles only; replay snapshots use only arrivals released by the replay cursor.
+- `/api/trade-decisions` never touches the paper account. Every request is one `trade_decisions` row, failures
+  included, each with its own status (timeout, invalid_answer, refusal, provider_error, not_configured,
+  missing_input, invalid_image, review_*). A failure is never shown as hold or wait.
+- Python checks run even when the reviewer accepts: buy needs short SMA above long and cash for the configured
+  size; sell/close/hold need shares; wait needs a flat position; a chart answer must be readable, sufficient and
+  equal the Python crossover. Only eligible decisions may become orders.
+- Only `trading/bot.py` turns a decision into an order, through `engine.submit_order` (same engine), with the
+  execution row and decision ID in the order's transaction; rechecks automation on, eligibility, test vs live
+  account, decision age, duplicates (decision and candle, also after restart), cash and shares. Stop disables
+  execution of replies that arrive later. A manual chart question never creates an order.
+- Voice sessions are read-only: the backend reads the decision record from SQLite and exchanges the SDP offer at
+  POST /v1/live/sessions with the backend key; no tools; localhost only.
+- The scripted provider (`LMW_FAKE_MODEL=1`) exists only with the synthetic test feed and the live feed off; its
+  replies are MOCKED and must be labelled so in evidence.
 
 Watchlist agents (In-class Activity 5)
 - Captures are written once per ticker per cutoff (`watchlist_captures`); bars come from observations received

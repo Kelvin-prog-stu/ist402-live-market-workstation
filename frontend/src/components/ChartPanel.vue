@@ -94,5 +94,6 @@ defineExpose({
   setIndicators: (values) => adapter?.setIndicators(values),
   visibleFacts: () => adapter?.visibleFacts() ?? null,
   capture: () => adapter?.capture() ?? Promise.resolve(null),
+  captureAt: (startMs) => adapter?.captureAt(startMs) ?? Promise.resolve(null),
 })
 </script>

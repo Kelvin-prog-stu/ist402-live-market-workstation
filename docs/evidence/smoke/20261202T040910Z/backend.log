@@ -1,0 +1,322 @@
+INFO:     Started server process [5904]
+INFO:     Waiting for application startup.
+2026-12-01 23:09:23,602 INFO lmw: database ready: {'path': 'C:\\Users\\Kelvin Asiedu\\AppData\\Local\\Temp\\lmw-smoke-4j9f1grq\\smoke.sqlite3', 'schema_version': 5, 'created': False, 'counts': {'recordings': 2, 'connections': 0, 'observations': 22, 'feed_events': 0}}
+2026-12-01 23:09:23,618 WARNING lmw: reconciled rows left open by a previous process: {'connections_closed': 0, 'recordings_ended': 2}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:64768 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64775 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /assets/index-fBHI5yjR.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /assets/index-BW6a7IZ_.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52264 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52262 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-bots/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/history?source=csv&timeframe=1m&include_meta=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/trade-decisions?symbol=SAMPLE&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52262 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52262 - "GET /api/decisions?symbol=SAMPLE&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52262 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/observations/7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=replay&cursor=0&clock_us=1794236400000000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52254 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=replay&cursor=0&clock_us=1794236400000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=replay&cursor=1&clock_us=1794236401000000 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=replay&cursor=1&clock_us=1794236401300000 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52261 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/candles/inspect?symbol=AAPL&timeframe=1m&policy=regular&start_ms=1794236460000&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/observations?symbol=NVDA&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/trade-decisions?symbol=NVDA&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/decisions?symbol=NVDA&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "PUT /api/chart/sma HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/observations?symbol=MSFT&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=MSFT&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/decisions?symbol=MSFT&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "POST /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "POST /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "POST /api/indicators/configs HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:61313 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:61313 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52279 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52261 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/trade-bots/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/observations?symbol=MSFT&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/trade-decisions?symbol=MSFT&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/decisions?symbol=MSFT&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/indicators/values?symbol=MSFT&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "POST /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET / HTTP/1.1" 304 Not Modified
+2026-12-01 23:09:40,069 ERROR asyncio: Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\Kelvin Asiedu\AppData\Local\Programs\Python\Python312\Lib\asyncio\events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\Kelvin Asiedu\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+INFO:     127.0.0.1:52281 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52282 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52254 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-bots/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52265 - "GET /api/observations?symbol=SPY&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=SPY&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/decisions?symbol=SPY&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/indicators/values?symbol=SPY&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52281 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=SPY&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52280 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "POST /api/paper/accounts/2/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/trade-decisions?symbol=SPY&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52261 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Started server process [8992]
+INFO:     Waiting for application startup.
+2026-12-01 23:10:26,564 INFO lmw: database ready: {'path': 'C:\\Users\\Kelvin Asiedu\\AppData\\Local\\Temp\\lmw-smoke-4j9f1grq\\smoke.sqlite3', 'schema_version': 5, 'created': False, 'counts': {'recordings': 3, 'connections': 0, 'observations': 25, 'feed_events': 1}}
+2026-12-01 23:10:26,578 WARNING lmw: reconciled rows left open by a previous process: {'connections_closed': 0, 'recordings_ended': 1}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:64768 (Press CTRL+C to quit)
+INFO:     127.0.0.1:55685 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:55689 - "GET /assets/index-fBHI5yjR.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:55690 - "GET /assets/index-BW6a7IZ_.css HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:55690 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55691 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55693 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:55689 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55691 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55694 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET /api/trade-bots/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55695 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "POST /api/backtests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/backtests?limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/backtests/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "PUT /api/chart/sma HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "POST /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET / HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:55692 - "GET /api/indicators/types HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET /api/paper/accounts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55695 - "GET /api/instruments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET /api/indicators/configs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55698 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:55692 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/observations?symbol=AAPL&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55689 - "GET /api/trade-bots/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55695 - "GET /api/paper/accounts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/feed/events?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=AAPL&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/decisions?symbol=AAPL&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/indicators/values?symbol=AAPL&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/observations?symbol=NVDA&limit=60 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=1&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/recordings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/decisions?symbol=NVDA&timeframe=1m&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-bots/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions/1/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/admin/fake-model/requests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions/2/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "PUT /api/trade-bots/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions/3/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-bots/3/apply HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions/4/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions/5/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-snapshots HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "POST /api/trade-decisions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55697 - "GET /api/trade-decisions/6/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55699 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55692 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/trade-decisions/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/trade-decisions/3/image HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "PUT /api/trade-bots/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "POST /api/admin/fake-model HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "POST /api/admin/test-observation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/indicators/values?symbol=NVDA&timeframe=1m&policy=regular&mode=live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/trade-decisions?symbol=NVDA&account_id=3&limit=40 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57722 - "GET /api/paper/accounts/3 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [8992]

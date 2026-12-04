@@ -261,6 +261,26 @@ reject_reason), `paper_fills` (order_id unique, price, obs_id, executed_at_us), 
 account: `fill:<id>` or `value:<symbol>:<candle start>`; realized, unrealized or NULL = unavailable, total),
 `backtest_runs` (params, summary, trades, P&L, decisions, code versions).
 
+## 12b. Part 4.3: AI-assisted trading, vision, chat, voice
+
+```
+completed candle -> POST /api/trade-snapshots (snapshot frozen + saved, no model)
+                 -> Vue captureAt(cutoff) PNG -> POST /api/trade-decisions {snapshot_id, image, purpose}
+                 -> analyst  POST /v1/decisions (snapshot JSON + PNG; action, crossover, evidence)
+                 -> reviewer POST /v1/decisions (same snapshot + PNG + analyst answers + backend facts; verdict)
+                 -> checks.evaluate (Python rules) -> trade_decisions row (explanation, status, eligible)
+purpose=automation -> bot.execute (writer thread): rechecks -> engine.submit_order + trade_executions row (one tx)
+next observation -> engine._fill_one: fill + cash + position + P&L row + trade_executions.fill_id (one tx)
+chat: /api/chat -> run_turn (OpenAI Responses adapter) -> tools: rules | assess_chart | read_workstation_activity
+voice: browser SDP offer + decision_id -> /api/voice/sessions -> client.live.create (record as developer input)
+```
+
+Tables (schema v5, added in place): `trade_snapshots` (snapshot JSON, complete/missing, data label recorded | replay
+| test), `trade_decisions` (status, proposal, verdict, eligible, checks, explanation, analyst/reviewer/chart answers,
+redacted requests, PNG + sha256), `trade_bots` (automation on/off, symbol, sizes, max decision age),
+`trade_executions` (one per decision; outcome order_submitted | no_order | skipped with the reason; order and fill
+IDs; account state after; unique per account + strategy + symbol + interval + candle for acted-on rows).
+
 ## 13. Known limits
 
 - Yahoo stream: sampled updates, unknown provider delay, no event ids or corrections, no futures frames observed,

@@ -81,11 +81,16 @@ class Settings:
     # client reads OPENAI_API_KEY from the environment (.env), and health reports only yes/no.
     decision_model: str = "gpt-6-luna"
     decision_timeout_s: float = 30.0
-    # BabyBot chat agent (In-class Activity 4): Claude via ANTHROPIC_API_KEY in .env (never stored here).
-    agent_model: str = "claude-sonnet-5-5"
+    # Chat agent (BabyBot) and watchlist agents: OpenAI Responses API via OPENAI_API_KEY since Part 4.3
+    # (Activity 4 used Claude; the Anthropic account had no credit). The key is never stored here.
+    agent_model: str = "gpt-5.6-terra"
     agent_timeout_s: float = 60.0
     # Part 4.2: synthetic price feed for disposable test databases only (browser checks of the paper account).
     test_feed: bool = False
+    # Part 4.3: GPT-Live voice (WebRTC) and the scripted model provider for disposable test backends.
+    voice_model: str = "gpt-live-1.1"
+    voice_timeout_s: float = 20.0
+    fake_model: bool = False
 
     def public_dict(self) -> dict:
         data = asdict(self)
@@ -137,7 +142,10 @@ def load_settings() -> Settings:
         thresholds=thresholds,
         decision_model=os.environ.get("LMW_DECISION_MODEL", "gpt-6-luna").strip() or "gpt-6-luna",
         decision_timeout_s=_float("LMW_DECISION_TIMEOUT_S", 30.0),
-        agent_model=os.environ.get("LMW_AGENT_MODEL", "claude-sonnet-5-5").strip() or "claude-sonnet-5-5",
+        agent_model=os.environ.get("LMW_AGENT_MODEL", "gpt-5.6-terra").strip() or "gpt-5.6-terra",
         agent_timeout_s=_float("LMW_AGENT_TIMEOUT_S", 60.0),
         test_feed=_bool("LMW_TEST_FEED", False),
+        voice_model=os.environ.get("LMW_VOICE_MODEL", "gpt-live-1.1").strip() or "gpt-live-1.1",
+        voice_timeout_s=_float("LMW_VOICE_TIMEOUT_S", 20.0),
+        fake_model=_bool("LMW_FAKE_MODEL", False),
     )

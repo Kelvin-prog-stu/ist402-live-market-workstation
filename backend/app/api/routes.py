@@ -78,9 +78,12 @@ def health(request: Request):
                         "note": "The Yahoo stream is used without a login. Only the optional Decision API uses a key."},
         "decisions": {"provider": st.decision_provider.name, "model": st.settings.decision_model,
                       "configured": "yes" if st.decision_provider.configured() else "no"},
-        "chat": {"agent": "BabyBot", "provider": "anthropic", "model": st.settings.agent_model,
+        "chat": {"agent": "BabyBot", "provider": "openai (Responses API)", "model": st.settings.agent_model,
                  "configured": "yes" if chat_key_configured() else "no",
                  "history": "backend RAM by conversation ID (cleared on restart)"},
+        "voice": {"provider": st.voice_provider.name, "model": st.settings.voice_model,
+                  "configured": "yes" if st.voice_provider.configured() else "no"},
+        "scripted_model": bool(getattr(st, "fake_model", False)),
         "server_time_us": now,
     }
 

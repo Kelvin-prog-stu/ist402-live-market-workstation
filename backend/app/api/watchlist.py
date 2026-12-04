@@ -194,7 +194,7 @@ async def run_cycle(request: Request, sid: str, req: CycleRequest):
         raise HTTPException(409, "no saved captures for this cutoff; prepare the evidence first")
     client = st.chat_client_factory()
     if client is None:
-        raise HTTPException(503, "ANTHROPIC_API_KEY is not set in the project .env file")
+        raise HTTPException(503, "OPENAI_API_KEY is not set in the project .env file")
     n = len(s.cycles) + 1
     s.running_cycle, s.state = n, "running"
     try:

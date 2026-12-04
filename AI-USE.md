@@ -30,6 +30,21 @@ video, and documented two of its own bugs that the tests exposed (backtest end-o
 indicator response in the browser). It made no trades with real money (all trading is simulated) and did not
 submit anything to Canvas.
 
+## Part 4.3 (2026-12-01 to 2026-12-02, laptop)
+
+| Tool | Model | Used for |
+| --- | --- | --- |
+| Claude Code (Claude desktop app, Code tab) | Claude Opus 5.5 (`claude-opus-5-5`) | Part 4.3: trade snapshots, analyst + reviewer decisions, Python checks, paper automation, chart capture, voice, chat grounding, tests, SmokeTest checks, the demo video, these documents |
+| OpenAI Decisions API | `gpt-6-luna` | The app's analyst and reviewer roles and the chart (vision) reading, with the student's key |
+| OpenAI Responses API | `gpt-5.6-terra` | The chat agent (BabyBot) and watchlist agents, with the student's key (replaced Claude: the Anthropic account had no credit; the student chose OpenAI) |
+| OpenAI GPT-Live (WebRTC) | `gpt-live-1.1` | Two-way voice about a recorded decision |
+| OpenAI text-to-speech | `gpt-4o-mini-tts` | Synthesizing the two course voice questions used as the demo's microphone input (labelled synthetic) |
+| Playwright 1.65 + Microsoft Edge | — | SmokeTest (38 checks), the Part 4.3 video |
+
+For Part 4.3 the AI wrote the code, ran 140 backend tests, 24 frontend tests and the 38-check SmokeTest, made the live
+provider calls recorded in `docs/verification.md` §16, recorded the video and documented a failing SmokeTest run
+caused by its own wrong test expectation. All trading is simulated; it submitted nothing to Canvas.
+
 ## What the AI did and did not do
 
 - Did: implemented the application from the student's prompt and the course prompts 01–09; checked field meanings

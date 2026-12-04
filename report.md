@@ -1,8 +1,8 @@
 # IST 402 · Assignment 4 · Part 4.3 — AI-Assisted Automated Trading and Interaction
 
 **Student:** Kelvin Asiedu · **Course:** IST 402 Section 003, Fall 2026
-**GitHub repository:** {REPO} · **Submitted version (commit):** `{COMMIT}`
-**Video (57 s, demonstration and process screencast):** {VIDEO}
+**GitHub repository:** https://github.com/Kelvin-prog-stu/ist402-live-market-workstation · **Submitted version (commit):** `85bf783837df45fa8efd1886bd731e0624c20710`
+**Video (57 s, demonstration and process screencast):** https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/evidence/part43-video-20261202T044718Z/part43-demo.webm
 
 The workstation (Yahoo Finance stream → SQLite → candles → SMA crossover → simulated paper account) now asks AI models
 for checked trading decisions and can act on them automatically in the **simulated** account. It also has a chatbot
@@ -78,14 +78,15 @@ now serves decisions, chat and voice. Keys live only in the git-ignored `.env`; 
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Backend tests (MOCKED models, SYNTHETIC prices): snapshot, three review cases, invalid/refused/malformed answers, timeouts, provider errors, missing input, image checks, automation, veto, duplicates, Stop, restart, decision age, voice failures, chat grounding | **140 passed** | [verification §16]({REPO}/blob/{COMMIT}/docs/verification.md) · [`test_trading.py`]({REPO}/blob/{COMMIT}/backend/tests/test_trading.py) |
-| Browser SmokeTest (real Edge, disposable database, MOCKED models): course prompt 14 — chart PNG checked at the model boundary, buy 4 @ 100 → sell 1 @ 110 → veto → close 3 @ 105 = **$1,025 cash, 0 shares, $25 realized, $0 unrealized**, duplicate and Stop add nothing | **38/38** in three runs (the last on the final code); one earlier run failed on my own wrong test expectation (documented) | [smoke report]({REPO}/blob/{COMMIT}/docs/evidence/smoke/20261202T045048Z/report.json) · [screenshots]({REPO}/tree/{COMMIT}/docs/evidence/smoke/20261202T045048Z) |
+| Backend tests (MOCKED models, SYNTHETIC prices): snapshot, three review cases, invalid/refused/malformed answers, timeouts, provider errors, missing input, image checks, automation, veto, duplicates, Stop, restart, decision age, voice failures, chat grounding | **140 passed** | [verification §16](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/verification.md) · [`test_trading.py`](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/backend/tests/test_trading.py) |
+| Browser SmokeTest (real Edge, disposable database, MOCKED models): course prompt 14 — chart PNG checked at the model boundary, buy 4 @ 100 → sell 1 @ 110 → veto → close 3 @ 105 = **$1,025 cash, 0 shares, $25 realized, $0 unrealized**, duplicate and Stop add nothing | **38/38** in three runs (the last on the final code); one earlier run failed on my own wrong test expectation (documented) | [smoke report](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/evidence/smoke/20261202T045048Z/report.json) · [screenshots](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/85bf783837df45fa8efd1886bd731e0624c20710/docs/evidence/smoke/20261202T045048Z) |
 | LIVE chat on real records | quoted cash 9,298.36 and 2 AAPL @ 350.82 exactly as in SQLite | §16 |
 | LIVE decision with the chart image | analyst BUY (0.53), reviewer accept, model judged the evidence insufficient → **not eligible**, no order | §16 |
 | LIVE automation on BTC-USD (real Yahoo data, simulated account) | BUY approved → **filled 1 @ 60,062.50** at the next observed price; HOLDs → no order; two further BUYs **vetoed by the reviewer for insufficient cash** and refused by Python; HOLDs with insufficient chart evidence skipped | §16 |
 | LIVE voice | WebRTC session connected; answered "What did the agents decide for this symbol?" with the recorded decision; denied microphone and an invalid connection offer reported cleanly | §16 |
 | Clean copy of the project (no `.env`): `pytest`, `npm ci`, `npm test`, `npm run build` | passed | §16 |
-| GitHub Actions on the submitted commit | see the Actions run for this commit | [Actions]({REPO}/actions) |
+| GitHub Actions on the submitted commit (backend tests, frontend tests + build, SmokeTest in Chromium) | **passed** | [run 47265151872](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/actions/runs/47265151872) |
+| Fresh `git clone` of the submitted commit: `pytest`, `npm ci`, `npm test`, `npm run build` | **passed** | §16 |
 
 ## 4. Process account (what was built, in order, and what went wrong)
 
@@ -113,14 +114,14 @@ now serves decisions, chat and voice. Keys live only in the git-ignored `.env`; 
 
 ## 6. Documents
 
-[README]({REPO}/blob/{COMMIT}/README.md) (Part 4.3 section) ·
-[AGENTS.md]({REPO}/blob/{COMMIT}/AGENTS.md) ·
-[Design notes §12b]({REPO}/blob/{COMMIT}/docs/design-pipeline.md) ·
-[SQLite schema v5]({REPO}/blob/{COMMIT}/backend/app/storage/schema.sql) ·
-[Questions sent to the models]({REPO}/blob/{COMMIT}/backend/app/trading/questions.py) ·
-[Application checks]({REPO}/blob/{COMMIT}/backend/app/trading/checks.py) ·
-[Verification record §16]({REPO}/blob/{COMMIT}/docs/verification.md) ·
-[Course prompts 10–14 and the master prompt]({REPO}/tree/{COMMIT}/prompts) ·
-[AI-USE.md]({REPO}/blob/{COMMIT}/AI-USE.md) ·
-[Video + captions]({REPO}/tree/{COMMIT}/docs/evidence/part43-video-20261202T044718Z) ·
-[Part 4.2 report]({REPO}/blob/{COMMIT}/docs/report-part-4-2.md) · [Part 4.1 report]({REPO}/blob/{COMMIT}/docs/report-part-4-1.md)
+[README](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/README.md) (Part 4.3 section) ·
+[AGENTS.md](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/AGENTS.md) ·
+[Design notes §12b](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/design-pipeline.md) ·
+[SQLite schema v5](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/backend/app/storage/schema.sql) ·
+[Questions sent to the models](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/backend/app/trading/questions.py) ·
+[Application checks](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/backend/app/trading/checks.py) ·
+[Verification record §16](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/verification.md) ·
+[Course prompts 10–14 and the master prompt](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/85bf783837df45fa8efd1886bd731e0624c20710/prompts) ·
+[AI-USE.md](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/AI-USE.md) ·
+[Video + captions](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/tree/85bf783837df45fa8efd1886bd731e0624c20710/docs/evidence/part43-video-20261202T044718Z) ·
+[Part 4.2 report](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/report-part-4-2.md) · [Part 4.1 report](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/blob/85bf783837df45fa8efd1886bd731e0624c20710/docs/report-part-4-1.md)

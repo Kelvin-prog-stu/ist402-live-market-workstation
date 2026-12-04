@@ -503,4 +503,7 @@ set-up before the first caption) and was deleted; the script now opens the recor
 
 ### GitHub Actions and clean clone
 
-**Pending** until the student approves the commit and push.
+| Check | Command | Expected | Observed |
+| --- | --- | --- | --- |
+| GitHub Actions | push of `85bf783` (2026-12-03) | backend, frontend, SmokeTest (Chromium, MOCKED models) | **passed**: run [47265151872](https://github.com/Kelvin-prog-stu/ist402-live-market-workstation/actions/runs/47265151872) — frontend 14 s, backend 51 s, smoke 1 m 28 s ✔ |
+| Fresh clone | `git clone` of the pushed repository into an empty folder (no `.env`); `PY -m pytest`; `npm ci`; `npm test`; `npm run build` | all pass | at `85bf783`: no `.env`; backend tests passed; 24 frontend tests passed; built ✔ |

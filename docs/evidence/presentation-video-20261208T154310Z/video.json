@@ -2,14 +2,14 @@
   "url": "http://127.0.0.1:5173",
   "symbol": "BTC-USD",
   "account_id": 2,
-  "bot_cycle": "#13 05:03: HOLD \u2192 skipped",
-  "voice_transcript": "You: What did the agents decide for this symbol?\nVoice: They proposed a hold with probability 0.96, and the reviewer accepted it.",
+  "bot_cycle": "#17 15:43: HOLD \u2192 skipped",
+  "voice_transcript": "You: What did the agents decide for this symbol?\nVoice: They proposed to hold with probability ninety percent, and the reviewer accepted. But it wasn't eligible for a paper order because the chart evidence was marked",
   "backtest_cards": "Ending equity $10,007.60 +0.08% Realized P&L $7.60 Unrealized (end) $0.00 0 sh @ $349.67 Round trips 1 1 win \u00b7 0 loss Max drawdown +0.07% exposure 48.84% Buy & hold +0.23% same period, price only Candles decided 43 2 crossovers \u00b7 0 warm-up",
-  "duration_s": 234.1,
+  "duration_s": 247.0,
   "cues": [
     {
-      "start": 11.297000000020489,
-      "end": 25.42200000002049,
+      "start": 5.75,
+      "end": 18.35999999998603,
       "text": "Assignment 4 \u00b7 Live Market Workstation \u00b7 From live market data to a checked AI trade: Yahoo Finance stream \u2192 SQLite (every arrival kept) \u2192 1-minute candles / Python indicators (SMA 5 / SMA 20) \u2192 AI decision \u2192 Python checks / Simulated paper account \u00b7 chat \u00b7 chart vision \u00b7 live voice / Everything you see is live; the money is simulated",
       "title": "From live market data to a checked AI trade",
       "bullets": [
@@ -20,8 +20,8 @@
       ]
     },
     {
-      "start": 25.42200000002049,
-      "end": 39.89100000000326,
+      "start": 18.35999999998603,
+      "end": 34.20299999997951,
       "text": "1 \u00b7 Trace an example \u00b7 Chart and indicators: LIVE BTC-USD, 1-minute candles built from recorded Yahoo prices / SMA 5 (orange) and SMA 20 (blue) computed in Python from COMPLETED candles only / A forming candle is never an input \u00b7 \u25b2/\u25bc mark confirmed crossovers",
       "title": "Chart and indicators",
       "bullets": [
@@ -31,8 +31,8 @@
       ]
     },
     {
-      "start": 39.89100000000326,
-      "end": 61.09400000004098,
+      "start": 34.20299999997951,
+      "end": 49.60999999998603,
       "text": "1 \u00b7 Trace an example \u00b7 Ask about chart \u2192 AI-assisted decision: Backend freezes a SNAPSHOT first: candle, SMAs, crossover, cash, position / Chart PNG through that candle + snapshot \u2192 ANALYST (OpenAI Decisions API) / A separate REVIEWER gets the same facts + the analyst's answer",
       "title": "Ask about chart \u2192 AI-assisted decision",
       "bullets": [
@@ -42,8 +42,8 @@
       ]
     },
     {
-      "start": 61.09400000004098,
-      "end": 75.73500000004424,
+      "start": 49.60999999998603,
+      "end": 63.54700000002049,
       "text": "1 \u00b7 Trace an example \u00b7 Python checks decide, not the model: Buy needs short SMA above long AND enough cash \u00b7 sell / close / hold need shares / The model's chart reading must match Python's crossover and be 'sufficient' / A question alone never trades \u00b7 every request is saved in SQLite",
       "title": "Python checks decide, not the model",
       "bullets": [
@@ -53,8 +53,8 @@
       ]
     },
     {
-      "start": 75.73500000004424,
-      "end": 94.28200000000652,
+      "start": 63.54700000002049,
+      "end": 103.39100000000326,
       "text": "1 \u00b7 Trace an example \u00b7 Automation: one reviewed decision per completed candle: SMA crossover sets the regime: no new buy unless SMA 5 > SMA 20 / The AI decides whether to act now and when to exit; reviewer + Python can only BLOCK / Rechecked right before the order: still on, age, duplicates, cash, shares",
       "title": "Automation: one reviewed decision per completed candle",
       "bullets": [
@@ -64,10 +64,10 @@
       ]
     },
     {
-      "start": 94.28200000000652,
-      "end": 107.71900000004098,
-      "text": "1 \u00b7 Trace an example \u00b7 Result: #13 05:03: HOLD \u2192 skipped: Trail: snapshot \u2192 chart the model saw \u2192 analyst \u2192 reviewer \u2192 checks \u2192 action / Buy / sell / close become a simulated order that fills at the NEXT observed price / Hold / wait place no order; a blocked decision is skipped with its reason",
-      "title": "Result: #13 05:03: HOLD \u2192 skipped",
+      "start": 103.39100000000326,
+      "end": 117.45299999997951,
+      "text": "1 \u00b7 Trace an example \u00b7 Result: #17 15:43: HOLD \u2192 skipped: Trail: snapshot \u2192 chart the model saw \u2192 analyst \u2192 reviewer \u2192 checks \u2192 action / Buy / sell / close become a simulated order that fills at the NEXT observed price / Hold / wait place no order; a blocked decision is skipped with its reason",
+      "title": "Result: #17 15:43: HOLD \u2192 skipped",
       "bullets": [
         "Trail: snapshot \u2192 chart the model saw \u2192 analyst \u2192 reviewer \u2192 checks \u2192 action",
         "Buy / sell / close become a simulated order that fills at the NEXT observed price",
@@ -75,8 +75,8 @@
       ]
     },
     {
-      "start": 107.71900000004098,
-      "end": 120.875,
+      "start": 117.45299999997951,
+      "end": 131.2970000000205,
       "text": "1 \u00b7 Trace an example \u00b7 Account outcome: Cash, position, realized and unrealized P&L, every order and fill / Fill + cash + position + P&L row written in ONE SQLite transaction / Each fill is linked to the AI decision that caused it",
       "title": "Account outcome",
       "bullets": [
@@ -86,8 +86,8 @@
       ]
     },
     {
-      "start": 120.875,
-      "end": 137.03200000000652,
+      "start": 131.2970000000205,
+      "end": 146.34399999998277,
       "text": "2 \u00b7 Chatbot \u00b7 Grounded in the workstation's own records: OpenAI Responses (gpt-5.6-terra) with a READ-ONLY tool over SQLite / Answers from the paper account and the bot's recorded decisions, quoting IDs and numbers",
       "title": "Grounded in the workstation's own records",
       "bullets": [
@@ -96,8 +96,8 @@
       ]
     },
     {
-      "start": 137.03200000000652,
-      "end": 148.06300000002375,
+      "start": 146.34399999998277,
+      "end": 158.93800000002375,
       "text": "2 \u00b7 Vision \u00b7 The model reads the chart image: Chart PNG through the cutoff candle: SMA lines on, later prices removed / It answers: crossover up / down / none / unreadable, and is the evidence sufficient? / Its visual claim is compared with Python's calculation before anything can trade",
       "title": "The model reads the chart image",
       "bullets": [
@@ -107,8 +107,8 @@
       ]
     },
     {
-      "start": 148.06300000002375,
-      "end": 170.01600000000326,
+      "start": 158.93800000002375,
+      "end": 183.26600000000326,
       "text": "2 \u00b7 Live audio \u00b7 Two-way voice about the selected decision: GPT-Live over WebRTC; the backend gives it the decision record from SQLite (read-only) / Question here is SYNTHESIZED speech played as the microphone; the answer appears as a live transcript",
       "title": "Two-way voice about the selected decision",
       "bullets": [
@@ -117,29 +117,19 @@
       ]
     },
     {
-      "start": 170.01600000000326,
-      "end": 174.829000000027,
-      "text": "2 \u00b7 Backtest \u00b7 SMA 5/20 on recorded AAPL, 2026-11-19: Arrivals replayed in their original order; each candle decided at its END / Only data received by then \u00b7 fills at the next recorded price \u00b7 same engine",
+      "start": 183.26600000000326,
+      "end": 200.26600000000326,
+      "text": "2 \u00b7 Backtest \u00b7 SMA 5/20 on recorded AAPL, 2026-11-19: Arrivals replayed in their original order; each candle decided at its END with only data received by then / One round trip: about +$7.60 (+0.08 %) vs buy-and-hold +0.23 % / Shows the rule ran point-in-time on real prices; does NOT show an edge (one day, no fees)",
       "title": "SMA 5/20 on recorded AAPL, 2026-11-19",
       "bullets": [
-        "Arrivals replayed in their original order; each candle decided at its END",
-        "Only data received by then \u00b7 fills at the next recorded price \u00b7 same engine"
+        "Arrivals replayed in their original order; each candle decided at its END with only data received by then",
+        "One round trip: about +$7.60 (+0.08 %) vs buy-and-hold +0.23 %",
+        "Shows the rule ran point-in-time on real prices; does NOT show an edge (one day, no fees)"
       ]
     },
     {
-      "start": 174.829000000027,
-      "end": 188.90700000000652,
-      "text": "2 \u00b7 Backtest \u00b7 What the result shows \u2014 and what it doesn't: One round trip on one day: about +$7.60 (+0.08 %) vs buy-and-hold +0.23 % / Shows the rule ran point-in-time on real recorded prices with tested accounting / Does NOT show an edge: one day, zero fees, sampled quotes, windows not tuned out of sample",
-      "title": "What the result shows \u2014 and what it doesn't",
-      "bullets": [
-        "One round trip on one day: about +$7.60 (+0.08 %) vs buy-and-hold +0.23 %",
-        "Shows the rule ran point-in-time on real recorded prices with tested accounting",
-        "Does NOT show an edge: one day, zero fees, sampled quotes, windows not tuned out of sample"
-      ]
-    },
-    {
-      "start": 188.90700000000652,
-      "end": 204.079000000027,
+      "start": 200.26600000000326,
+      "end": 215.65700000000652,
       "text": "3 \u00b7 Design decision \u00b7 Models propose \u2014 the application decides: Snapshot frozen BEFORE any model call; analyst and reviewer see the same facts and image / Deterministic Python rules after both calls; a model reply can never bypass cash / position / signal / One execution engine for manual orders, the bot and the backtest; each step exactly once",
       "title": "Models propose \u2014 the application decides",
       "bullets": [
@@ -149,8 +139,8 @@
       ]
     },
     {
-      "start": 204.079000000027,
-      "end": 219.11000000004424,
+      "start": 215.65700000000652,
+      "end": 231.10999999998603,
       "text": "3 \u00b7 Verification \u00b7 What was checked: 140 backend tests \u00b7 38-check browser SmokeTest (screen compared with SQLite) \u00b7 GitHub Actions on every push / Course example: buy 4 @ 100 \u2192 sell 1 @ 110 \u2192 close 3 @ 105 = $1,025, $25 realized / Live: approved BUY filled 1 BTC @ $60,062.50; reviewer vetoed buys without enough cash",
       "title": "What was checked",
       "bullets": [
@@ -160,13 +150,13 @@
       ]
     },
     {
-      "start": 219.11000000004424,
-      "end": 234.11000000004424,
-      "text": "3 \u00b7 Mocked, unavailable, unfinished \u00b7 Being honest about the limits: MOCKED: tests and CI use a scripted model and synthetic prices (no keys, deterministic) / UNAVAILABLE: Anthropic had no credit \u2192 chat moved to OpenAI; US market closed \u2192 BTC-USD demo / UNFINISHED: no fees/slippage; vision often says 'insufficient'; automation needs the page open",
+      "start": 231.10999999998603,
+      "end": 247.0470000000205,
+      "text": "3 \u00b7 Mocked, unavailable, unfinished \u00b7 Being honest about the limits: MOCKED: tests and CI use a scripted model and synthetic prices (no keys, deterministic) / UNAVAILABLE: Anthropic had no credit \u2192 chat moved to OpenAI \u00b7 demo uses BTC-USD because it trades 24/7 / UNFINISHED: no fees/slippage; vision often says 'insufficient'; automation needs the page open",
       "title": "Being honest about the limits",
       "bullets": [
         "MOCKED: tests and CI use a scripted model and synthetic prices (no keys, deterministic)",
-        "UNAVAILABLE: Anthropic had no credit \u2192 chat moved to OpenAI; US market closed \u2192 BTC-USD demo",
+        "UNAVAILABLE: Anthropic had no credit \u2192 chat moved to OpenAI \u00b7 demo uses BTC-USD because it trades 24/7",
         "UNFINISHED: no fees/slippage; vision often says 'insufficient'; automation needs the page open"
       ]
     }

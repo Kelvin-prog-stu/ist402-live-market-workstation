@@ -32,7 +32,7 @@
         </template>
         <template v-else-if="m.role === 'assistant'">
           <div class="who-line">BabyBot</div>
-          <div class="body">{{ m.text }}</div>
+          <div class="body" v-html="inlineMarkdown(m.text)"></div>
           <div v-if="m.decision" class="result" :class="`st-${m.decision.status}`">
             {{ decisionLabel(m.decision) }}
             <span class="muted"> · {{ m.decision.symbol }} {{ m.decision.timeframe }} · decision #{{ m.decision.decision_id }}</span>
@@ -69,6 +69,14 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
 import { decisionLabel } from '../lib/decision.js'
+
+// Model replies may use **bold** and `code`. Escape everything first, then turn only those two marks into tags,
+// so no model text can inject HTML.
+function inlineMarkdown(text) {
+  const esc = String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  return esc.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>')
+}
 
 const EXAMPLES = [
   'What does WAIT mean in this app?',

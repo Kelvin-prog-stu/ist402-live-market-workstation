@@ -1,0 +1,59 @@
+1
+00:00:11,297 --> 00:00:25,422
+Assignment 4 · Live Market Workstation · From live market data to a checked AI trade: Yahoo Finance stream → SQLite (every arrival kept) → 1-minute candles / Python indicators (SMA 5 / SMA 20) → AI decision → Python checks / Simulated paper account · chat · chart vision · live voice / Everything you see is live; the money is simulated
+
+2
+00:00:25,422 --> 00:00:39,891
+1 · Trace an example · Chart and indicators: LIVE BTC-USD, 1-minute candles built from recorded Yahoo prices / SMA 5 (orange) and SMA 20 (blue) computed in Python from COMPLETED candles only / A forming candle is never an input · ▲/▼ mark confirmed crossovers
+
+3
+00:00:39,891 --> 00:01:01,094
+1 · Trace an example · Ask about chart → AI-assisted decision: Backend freezes a SNAPSHOT first: candle, SMAs, crossover, cash, position / Chart PNG through that candle + snapshot → ANALYST (OpenAI Decisions API) / A separate REVIEWER gets the same facts + the analyst's answer
+
+4
+00:01:01,094 --> 00:01:15,735
+1 · Trace an example · Python checks decide, not the model: Buy needs short SMA above long AND enough cash · sell / close / hold need shares / The model's chart reading must match Python's crossover and be 'sufficient' / A question alone never trades · every request is saved in SQLite
+
+5
+00:01:15,735 --> 00:01:34,282
+1 · Trace an example · Automation: one reviewed decision per completed candle: SMA crossover sets the regime: no new buy unless SMA 5 > SMA 20 / The AI decides whether to act now and when to exit; reviewer + Python can only BLOCK / Rechecked right before the order: still on, age, duplicates, cash, shares
+
+6
+00:01:34,282 --> 00:01:47,719
+1 · Trace an example · Result: #13 05:03: HOLD → skipped: Trail: snapshot → chart the model saw → analyst → reviewer → checks → action / Buy / sell / close become a simulated order that fills at the NEXT observed price / Hold / wait place no order; a blocked decision is skipped with its reason
+
+7
+00:01:47,719 --> 00:02:00,875
+1 · Trace an example · Account outcome: Cash, position, realized and unrealized P&L, every order and fill / Fill + cash + position + P&L row written in ONE SQLite transaction / Each fill is linked to the AI decision that caused it
+
+8
+00:02:00,875 --> 00:02:17,032
+2 · Chatbot · Grounded in the workstation's own records: OpenAI Responses (gpt-5.6-terra) with a READ-ONLY tool over SQLite / Answers from the paper account and the bot's recorded decisions, quoting IDs and numbers
+
+9
+00:02:17,032 --> 00:02:28,063
+2 · Vision · The model reads the chart image: Chart PNG through the cutoff candle: SMA lines on, later prices removed / It answers: crossover up / down / none / unreadable, and is the evidence sufficient? / Its visual claim is compared with Python's calculation before anything can trade
+
+10
+00:02:28,063 --> 00:02:50,016
+2 · Live audio · Two-way voice about the selected decision: GPT-Live over WebRTC; the backend gives it the decision record from SQLite (read-only) / Question here is SYNTHESIZED speech played as the microphone; the answer appears as a live transcript
+
+11
+00:02:50,016 --> 00:02:54,829
+2 · Backtest · SMA 5/20 on recorded AAPL, 2026-11-19: Arrivals replayed in their original order; each candle decided at its END / Only data received by then · fills at the next recorded price · same engine
+
+12
+00:02:54,829 --> 00:03:08,907
+2 · Backtest · What the result shows — and what it doesn't: One round trip on one day: about +$7.60 (+0.08 %) vs buy-and-hold +0.23 % / Shows the rule ran point-in-time on real recorded prices with tested accounting / Does NOT show an edge: one day, zero fees, sampled quotes, windows not tuned out of sample
+
+13
+00:03:08,907 --> 00:03:24,079
+3 · Design decision · Models propose — the application decides: Snapshot frozen BEFORE any model call; analyst and reviewer see the same facts and image / Deterministic Python rules after both calls; a model reply can never bypass cash / position / signal / One execution engine for manual orders, the bot and the backtest; each step exactly once
+
+14
+00:03:24,079 --> 00:03:39,110
+3 · Verification · What was checked: 140 backend tests · 38-check browser SmokeTest (screen compared with SQLite) · GitHub Actions on every push / Course example: buy 4 @ 100 → sell 1 @ 110 → close 3 @ 105 = $1,025, $25 realized / Live: approved BUY filled 1 BTC @ $60,062.50; reviewer vetoed buys without enough cash
+
+15
+00:03:39,110 --> 00:03:54,110
+3 · Mocked, unavailable, unfinished · Being honest about the limits: MOCKED: tests and CI use a scripted model and synthetic prices (no keys, deterministic) / UNAVAILABLE: Anthropic had no credit → chat moved to OpenAI; US market closed → BTC-USD demo / UNFINISHED: no fees/slippage; vision often says 'insufficient'; automation needs the page open

@@ -28,7 +28,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError, getJSON, postJSON } from '../lib/api.js'
 
 const props = defineProps({ pair: { type: Object, default: () => ({ short: 5, long: 20 }) } })
@@ -64,12 +64,20 @@ async function applyPair() {
   }
 }
 
+const LOAD_RETRY_MS = 3000
+let retryTimer = null
+
+// If the backend is still starting (502/503 or no connection), keep retrying until it answers,
+// then clear the message, instead of leaving a stale error until the page is reloaded.
 async function load() {
+  clearTimeout(retryTimer)
   try {
     types.value = await getJSON('/api/indicators/types')
     configs.value = await getJSON('/api/indicators/configs')
+    if (error.value?.startsWith('Indicators unavailable')) error.value = null
   } catch (err) {
-    error.value = `Indicators unavailable: ${err.message}`
+    error.value = `Indicators unavailable: ${err.message} (retrying…)`
+    retryTimer = setTimeout(load, LOAD_RETRY_MS)
   }
 }
 
@@ -98,6 +106,7 @@ async function remove(c) {
 }
 
 onMounted(load)
+onBeforeUnmount(() => clearTimeout(retryTimer))
 defineExpose({ reload: load })
 </script>
 
